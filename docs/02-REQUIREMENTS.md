@@ -18,7 +18,7 @@
 - **Acceptance criteria** are written to be testable. Test IDs live in [12 — Testing Strategy](12-TESTING-STRATEGY.md).
 - **Roles** are abbreviated: `ADMIN`, `FACULTY`, `HOD`, `STUDENT`.
 
-> **Integrity rule:** this document does not add academic rules. Where the master project brief asks for something the specification does not define (for example, branches), the requirement is marked `[PENDING]` or `[PROPOSED]` and appears in §22 Open Questions.
+> **Integrity rule:** this document does not add academic rules. Where the master project brief asks for something the specification does not define (for example, branches), the requirement is marked `[PENDING]` or `[PROPOSED]` and appears in §8 Open Questions.
 
 ---
 
@@ -525,3 +525,4 @@ A release is requirement-complete when:
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-06 | Initial requirements baseline derived from the official specification and project brief. |
+| 1.1 | 2026-12-06 | Documentation audit: corrected internal open-questions citation. |

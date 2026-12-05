@@ -2,7 +2,7 @@
 
 > **Document ID:** DOC-13
 > **Status:** Baseline v1.0 — 2026-12-06. Phases follow the official specification §27. Durations and team assumptions are `[PROPOSED]`.
-> **Sources:** Official specification §27 (delivery roadmap), §30 (recommended build order), §25 (pilot); `AGENTS.md` §17–§18.
+> **Sources:** Official specification §27 (delivery roadmap), §30 (recommended build order), §26 (pilot); `AGENTS.md` §17–§18.
 > **Related:** [02 Requirements](02-REQUIREMENTS.md) · [08 Backend](08-BACKEND-ARCHITECTURE.md) · [11 Calculations](11-CALCULATION-LOGIC.md) · [12 Testing](12-TESTING-STRATEGY.md) · [15 Deployment](15-DEPLOYMENT-GUIDE.md) · [16 Traceability](16-TRACEABILITY-MATRIX.md)
 
 ---
@@ -14,7 +14,7 @@
 3. **One vertical slice at a time.** Each phase delivers usable behaviour across DB → API → UI → tests, not a layer in isolation.
 4. **No phase skipping.** A later phase may be prototyped, but not merged, until the prior gate passes.
 5. **Documentation moves with code.** Every phase updates the relevant docs and the traceability matrix.
-6. **Pilot before rollout.** One course, one faculty group, compare against the workbook, then expand (spec §25).
+6. **Pilot before rollout.** One course, one faculty group, compare against the workbook, then expand (spec §26).
 
 ---
 
@@ -262,7 +262,7 @@ flowchart LR
 
 **Goal:** a secure, accessible, operable release with a controlled pilot.
 
-**Scope (spec §25–§26, §29)**
+**Scope (spec §26–§27, §29)**
 
 - Full security review (OWASP), penetration/authorization regression.
 - Performance tuning against agreed targets; index/query review.
@@ -384,5 +384,6 @@ For every phase:
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-06 | Initial roadmap: Phase 0 decisions, Phases 1–7 from spec §27, gates, dependencies, risks, scope guardrails. |
+| 1.1 | 2026-12-06 | Documentation audit: corrected pilot/phase-7 specification citations. |
 
 **Related documents:** [02 Requirements](02-REQUIREMENTS.md) · [11 Calculations](11-CALCULATION-LOGIC.md) · [12 Testing](12-TESTING-STRATEGY.md) · [14 Git](14-GIT-COLLABORATION.md) · [15 Deployment](15-DEPLOYMENT-GUIDE.md) · [16 Traceability](16-TRACEABILITY-MATRIX.md)

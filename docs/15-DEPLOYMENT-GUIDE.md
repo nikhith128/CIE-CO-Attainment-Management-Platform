@@ -2,7 +2,7 @@
 
 > **Document ID:** DOC-15
 > **Status:** Baseline v1.0 — 2026-12-06. **All infrastructure choices are `[PROPOSED]`**; no hosting provider is confirmed (OQ-18).
-> **Sources:** Official specification §25 (environments, deployment, CI/CD, operations, pilot), §26; `AGENTS.md` §6, §14.
+> **Sources:** Official specification §26 (environments, deployment, CI/CD, operations, pilot); `AGENTS.md` §6, §14.
 > **Related:** [08 Backend](08-BACKEND-ARCHITECTURE.md) · [09 Database](09-DATABASE-SCHEMA.md) · [12 Testing](12-TESTING-STRATEGY.md) · [13 Roadmap](13-IMPLEMENTATION-ROADMAP.md) · [14 Git](14-GIT-COLLABORATION.md)
 
 ---
@@ -314,7 +314,7 @@ volumes:
 
 - Error-rate threshold, job failure spike, queue backlog, DB unavailable, backup failure, disk/storage threshold, certificate expiry.
 
-**Operations dashboard (spec §25)**
+**Operations dashboard (spec §26)**
 
 - Job failures, import queue, export queue, error rate, uptime, database health, backup status, audit review.
 
@@ -398,7 +398,7 @@ volumes:
 
 ## 15. Pilot and Go-Live
 
-Per spec §25, start small.
+Per spec §26, start small.
 
 **Pilot**
 
@@ -452,5 +452,6 @@ Per spec §25, start small.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-06 | Initial environments, topology, config, build, migrations, storage, proxy, scaling, observability, backup, security, release/rollback, pilot. |
+| 1.1 | 2026-12-06 | Documentation audit: corrected deployment/operations/pilot specification citations. |
 
 **Related documents:** [08 Backend](08-BACKEND-ARCHITECTURE.md) · [09 Database](09-DATABASE-SCHEMA.md) · [12 Testing](12-TESTING-STRATEGY.md) · [13 Roadmap](13-IMPLEMENTATION-ROADMAP.md) · [14 Git](14-GIT-COLLABORATION.md)

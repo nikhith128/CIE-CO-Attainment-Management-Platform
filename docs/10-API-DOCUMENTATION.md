@@ -550,7 +550,7 @@ Content-Type: application/json
 ```
 
 - Exports are generated from an approved calculation snapshot, never by re-running formulas in the UI.
-- Reports include course metadata, semester/year, generated timestamp, policy/calculation version, and page numbering (spec §22).
+- Reports include course metadata, semester/year, generated timestamp, policy/calculation version, and page numbering (spec §24).
 - Formula-like text is sanitized to prevent spreadsheet formula injection.
 
 ### 6.7 Course End Survey (CES)
@@ -733,5 +733,6 @@ Imports, calculations, and exports may return `202` with a job resource.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-06 | Initial proposed REST contract, conventions, errors, pagination, idempotency, module catalogue, examples. |
+| 1.1 | 2026-12-06 | Documentation audit: corrected report-specification citation. |
 
 **Related documents:** [03 Roles](03-USER-ROLES-AND-PERMISSIONS.md) · [08 Backend](08-BACKEND-ARCHITECTURE.md) · [09 Database](09-DATABASE-SCHEMA.md) · [11 Calculations](11-CALCULATION-LOGIC.md) · [12 Testing](12-TESTING-STRATEGY.md) · [16 Traceability](16-TRACEABILITY-MATRIX.md)

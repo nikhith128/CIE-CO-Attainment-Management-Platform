@@ -2,7 +2,7 @@
 
 > **Document ID:** DOC-12
 > **Status:** Baseline v1.0 — 2026-12-06.
-> **Sources:** Official specification §20 (calculation design), §23 (QA), §24–§25 (acceptance/rollout); `AGENTS.md` §13.
+> **Sources:** Official specification §20 (calculation design), §23 (QA), §29 (acceptance criteria); `AGENTS.md` §13.
 > **Related:** [02 Requirements](02-REQUIREMENTS.md) · [08 Backend](08-BACKEND-ARCHITECTURE.md) · [11 Calculations](11-CALCULATION-LOGIC.md) · [13 Roadmap](13-IMPLEMENTATION-ROADMAP.md) · [16 Traceability](16-TRACEABILITY-MATRIX.md)
 
 ---
@@ -379,5 +379,6 @@ flowchart LR
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-06 | Initial test strategy: pyramid, calculation boundaries, parity, authorization matrix, performance, security, accessibility, E2E, CI gates. |
+| 1.1 | 2026-12-06 | Documentation audit: corrected source-section citation. |
 
 **Related documents:** [02 Requirements](02-REQUIREMENTS.md) · [08 Backend](08-BACKEND-ARCHITECTURE.md) · [11 Calculations](11-CALCULATION-LOGIC.md) · [13 Roadmap](13-IMPLEMENTATION-ROADMAP.md) · [16 Traceability](16-TRACEABILITY-MATRIX.md)

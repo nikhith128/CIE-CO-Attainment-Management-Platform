@@ -1113,6 +1113,41 @@ Forward-only Flyway migrations. Names are illustrative (`[PROPOSED]`); final num
 - No seed may include real student data.
 - The initial policy is **not activated** until the academic owner approves it (OQ-09).
 
+### 17.1 Programme Outcome labels `[CONFIRMED — SPEC §16]`
+
+Seed `program_outcomes` with the specification's published PO labels. Labels are stored per programme and may be worded locally, but the default seed is:
+
+| Code | Label |
+|---|---|
+| PO1 | Apply Knowledge |
+| PO2 | Solve Problems |
+| PO3 | Design/Development of Solution |
+| PO4 | Conduct Investigations |
+| PO5 | Use Modern Tools |
+| PO6 | Engineer and Society |
+| PO7 | Environment and Sustainability |
+| PO8 | Professional Ethics |
+| PO9 | Individual and Team Work |
+| PO10 | Communicate Effectively |
+| PO11 | Project Management and Finance |
+| PO12 | Life-long Learning |
+
+**PSO1–PSO3** are institution/course-specific labels and remain `[PENDING]` — do not seed invented wording.
+
+### 17.2 CES rating options `[CONFIRMED — SPEC §14]`
+
+Seed `survey_rating_options` with the five rating categories used by the Course End Survey. The rating value is stored as an integer `0`–`4`; the label is display text:
+
+| Value | Label |
+|---|---|
+| 0 | Zero (No Ability) |
+| 1 | One (Some Ability) |
+| 2 | Two (Adequate Ability) |
+| 3 | Three (More than Adequate Ability) |
+| 4 | Four (High Ability) |
+
+> These are reference labels only. The aggregation rule for CES Q6 is still `[PENDING]` under OQ-04; see [11 — Calculation Logic](11-CALCULATION-LOGIC.md) §11.
+
 ---
 
 ## 18. Open Database Decisions
@@ -1140,5 +1175,6 @@ Forward-only Flyway migrations. Names are illustrative (`[PROPOSED]`); final num
 |---|---|---|
 | 1.0 (Part 1) | 2026-12-06 | Conventions, enums, entities #1–25 (institution → assessment config). |
 | 1.1 (Part 2) | 2026-12-06 | Calculation, survey, action plan, reporting, jobs, audit, notifications, ER diagrams, indexes, migrations, retention, seeds, open decisions. |
+| 1.2 (Part 3) | 2026-12-06 | Documentation audit: added PO1–PO12 and CES 0–4 label reference data (§17.1–17.2). |
 
 **Related documents:** [08 Backend](08-BACKEND-ARCHITECTURE.md) · [10 API](10-API-DOCUMENTATION.md) · [11 Calculations](11-CALCULATION-LOGIC.md) · [12 Testing](12-TESTING-STRATEGY.md) · [16 Traceability](16-TRACEABILITY-MATRIX.md)

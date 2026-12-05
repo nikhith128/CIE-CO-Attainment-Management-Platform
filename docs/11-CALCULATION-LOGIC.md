@@ -751,7 +751,7 @@ public interface CalculationEngine {
 | OQ-26 | Should blank COs be excluded from the average row? | Averages | Academic owner |
 | OQ-27 | Does attendance contribute to attainment or only reporting? | CIE totals | Academic owner |
 
-Full register: [02 — Requirements](02-REQUIREMENTS.md) §22.
+Full register: [02 — Requirements](02-REQUIREMENTS.md) §8.
 
 ---
 
@@ -832,5 +832,6 @@ Why, including academic correctness and parity impact.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-06 | Initial formula transcription, rounding rules, worked examples, boundary tests, trace contract, open decisions, ADR template. |
+| 1.1 | 2026-12-06 | Documentation audit: corrected open-questions cross-reference. |
 
 **Related documents:** [02 Requirements](02-REQUIREMENTS.md) · [08 Backend](08-BACKEND-ARCHITECTURE.md) · [09 Database](09-DATABASE-SCHEMA.md) · [10 API](10-API-DOCUMENTATION.md) · [12 Testing](12-TESTING-STRATEGY.md) · [16 Traceability](16-TRACEABILITY-MATRIX.md)
