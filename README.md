@@ -6,7 +6,25 @@ Designed to replace manual spreadsheet workflows (modeled on `1BCS302-OOPJ.xlsx`
 
 ## Documentation
 
-- [Requirements & Architecture Blueprint](docs/CIE_CO_Attainment_Platform_Specification.pdf)
+- [Requirements & Architecture Blueprint](docs/CIE_CO_Attainment_Platform_Specification.pdf) — official specification (authoritative)
+- [Agent Operating Rules](AGENTS.md)
+- [01 Project Overview](docs/01-PROJECT-OVERVIEW.md)
+- [02 Requirements](docs/02-REQUIREMENTS.md)
+- [03 Roles and Permissions](docs/03-USER-ROLES-AND-PERMISSIONS.md)
+- [04 Page Structure](docs/04-PAGE-STRUCTURE.md)
+- [05 User Workflow](docs/05-USER-WORKFLOW.md)
+- [06 UI/UX Guidelines](docs/06-UI-UX-GUIDELINES.md)
+- [07 Frontend Architecture](docs/07-FRONTEND-ARCHITECTURE.md)
+- [08 Backend Architecture](docs/08-BACKEND-ARCHITECTURE.md)
+- [09 Database Schema](docs/09-DATABASE-SCHEMA.md)
+- [10 API Documentation](docs/10-API-DOCUMENTATION.md)
+- [11 Calculation Logic](docs/11-CALCULATION-LOGIC.md)
+- [12 Testing Strategy](docs/12-TESTING-STRATEGY.md)
+- [13 Implementation Roadmap](docs/13-IMPLEMENTATION-ROADMAP.md)
+- [14 Git Collaboration](docs/14-GIT-COLLABORATION.md)
+- [15 Deployment Guide](docs/15-DEPLOYMENT-GUIDE.md)
+- [16 Traceability Matrix](docs/16-TRACEABILITY-MATRIX.md)
+- [Reference Status](reference/README.md)
 
 ## Recommended Tech Stack
 
@@ -22,6 +40,7 @@ Designed to replace manual spreadsheet workflows (modeled on `1BCS302-OOPJ.xlsx`
 ├── docs/                                  # Specification blueprint and architecture docs
 │   ├── api/                               # OpenAPI contract (openapi.yaml)
 │   ├── decisions/                         # Decision log for open questions
+│   ├── 01-…16-…                            # Numbered documentation set (see Documentation above)
 │   └── CIE_CO_Attainment_Platform_Specification.pdf
 ├── backend/
 │   └── src/
