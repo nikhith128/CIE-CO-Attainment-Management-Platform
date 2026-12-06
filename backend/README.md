@@ -68,10 +68,10 @@ Useful endpoints after startup:
 | 1. Project skeleton | Complete |
 | 2. Shared errors, correlation ID, pagination | Complete |
 | 3. Audit helper and idempotency | Complete |
-| 4. Authentication (JWT, MFA hook) | Not started |
-| 5. RBAC and scope guards | Not started |
-| 6. Setup APIs A (departments, years, semesters, sections) | Not started |
-| 7. Setup APIs B (courses, faculty, COs) | Not started |
+| 4. Authentication (JWT, MFA hook) | Complete |
+| 5. RBAC and scope guards | Complete |
+| 6. Setup APIs A (departments, years, semesters, sections, course catalogue) | Complete |
+| 7. Setup APIs B (course detail, faculty assignment, COs) | Not started |
 | 8. Policy/configuration versions | Not started |
 | 9. Hardening and handoff | Not started |
 

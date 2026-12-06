@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -141,6 +142,17 @@ public class GlobalExceptionHandler {
     }
 
     // --- Framework-level mappings ------------------------------------------
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiError> handleAccessDenied(
+            AccessDeniedException exception, HttpServletRequest request) {
+
+        // A method-security denial is thrown from the controller invocation, so it reaches this
+        // advice before ExceptionTranslationFilter would see it. Map it explicitly instead of
+        // letting the generic fallback turn a 403 into a 500.
+        return build(ErrorCode.AUTH_FORBIDDEN, HttpStatus.FORBIDDEN,
+                "You do not have permission to perform this action.", List.of(), request);
+    }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ApiError> handleMethodNotSupported(

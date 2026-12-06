@@ -71,6 +71,25 @@ public class AuthorizationService {
         return allows(principal.grants(), permission, context, principal.userId());
     }
 
+    /** The authenticated caller, loaded from the security context for this request. */
+    public JwtPrincipal currentPrincipal() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof JwtPrincipal principal) {
+            return principal;
+        }
+        throw new UnauthorizedException(
+                ErrorCode.AUTH_SESSION_EXPIRED,
+                "Authentication is required to access this resource.");
+    }
+
+    public UUID currentUserId() {
+        return currentPrincipal().userId();
+    }
+
+    public UUID currentInstitutionId() {
+        return currentPrincipal().institutionId();
+    }
+
     public void require(Permission permission, AccessContext context) {
         JwtPrincipal principal = currentPrincipal();
         if (allows(principal.grants(), permission, context, principal.userId())) {
@@ -143,15 +162,5 @@ public class AuthorizationService {
 
     private static boolean same(UUID left, UUID right) {
         return left != null && left.equals(right);
-    }
-
-    private static JwtPrincipal currentPrincipal() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof JwtPrincipal principal) {
-            return principal;
-        }
-        throw new UnauthorizedException(
-                ErrorCode.AUTH_SESSION_EXPIRED,
-                "Authentication is required to access this resource.");
     }
 }

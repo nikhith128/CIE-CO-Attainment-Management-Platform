@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -80,6 +81,15 @@ class GlobalExceptionHandlerTest {
         mockMvc.perform(get("/probe/forbidden"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("AUTH_FORBIDDEN"));
+    }
+
+    @Test
+    void methodSecurityAccessDeniedUsesTheErrorEnvelope() throws Exception {
+        mockMvc.perform(get("/probe/access-denied"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("AUTH_FORBIDDEN"))
+                .andExpect(jsonPath("$.message")
+                        .value("You do not have permission to perform this action."));
     }
 
     @Test
@@ -157,6 +167,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/forbidden")
         void forbidden() {
             throw new ForbiddenException("Not assigned to this course.");
+        }
+
+        @GetMapping("/access-denied")
+        void accessDenied() {
+            throw new AccessDeniedException("denied by method security");
         }
 
         @GetMapping("/unexpected")
