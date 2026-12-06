@@ -54,6 +54,11 @@ springdoc:
 app:
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  idempotency:
+    ttl: ${APP_IDEMPOTENCY_TTL:24h}
+    # Mutating requests matching these Ant patterns must send an Idempotency-Key.
+    # Import/export and bulk-save endpoints opt in here when they are added.
+    required-paths: []
 
 logging:
   level:

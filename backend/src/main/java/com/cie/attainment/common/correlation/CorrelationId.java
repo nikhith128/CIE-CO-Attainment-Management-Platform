@@ -1,5 +1,6 @@
 package com.cie.attainment.common.correlation;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.regex.Pattern;
 import org.slf4j.MDC;
 
@@ -28,6 +29,15 @@ public final class CorrelationId {
     /** The correlation ID bound to the current thread, or {@code null} outside a request. */
     public static String current() {
         return MDC.get(MDC_KEY);
+    }
+
+    /** The ID resolved for a request: the request attribute first, then the MDC. */
+    public static String of(HttpServletRequest request) {
+        Object attribute = request.getAttribute(REQUEST_ATTRIBUTE);
+        if (attribute instanceof String value && !value.isBlank()) {
+            return value;
+        }
+        return current();
     }
 
     /** Whether a client-supplied value is safe to echo and log. */

@@ -32,6 +32,7 @@ Member 1 (Foundation and Security) backend. This module is built against the dat
 | `DB_USERNAME` | no | Database user; defaults to `cie_app` |
 | `DB_PASSWORD` | **yes** | Database password; no default is stored in the repository |
 | `APP_CORS_ALLOWED_ORIGINS` | no | Comma-separated browser origins; defaults to `http://localhost:5173` |
+| `APP_IDEMPOTENCY_TTL` | no | How long an `Idempotency-Key` is retained for replay; defaults to `24h` |
 | `SERVER_PORT` | no | HTTP port; defaults to `8080` |
 
 Later steps add `APP_JWT_SECRET` and the one-time `APP_BOOTSTRAP_*` variables.
@@ -66,7 +67,7 @@ Useful endpoints after startup:
 |---|---|
 | 1. Project skeleton | Complete |
 | 2. Shared errors, correlation ID, pagination | Complete |
-| 3. Audit helper and idempotency | Not started |
+| 3. Audit helper and idempotency | Complete |
 | 4. Authentication (JWT, MFA hook) | Not started |
 | 5. RBAC and scope guards | Not started |
 | 6. Setup APIs A (departments, years, semesters, sections) | Not started |

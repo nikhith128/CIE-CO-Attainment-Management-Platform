@@ -12,7 +12,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -20,6 +22,10 @@ class SecurityDefaultsTest {
 
     @Autowired
     private TestRestTemplate rest;
+
+    // The test profile has no DataSource; audit and idempotency beans only need the type.
+    @MockitoBean
+    private NamedParameterJdbcTemplate jdbcTemplate;
 
     @Test
     void healthEndpointIsPublic() {

@@ -211,16 +211,8 @@ public class GlobalExceptionHandler {
                 code.name(),
                 message,
                 details,
-                correlationId(request),
+                CorrelationId.of(request),
                 request.getRequestURI());
         return ResponseEntity.status(status).body(body);
-    }
-
-    private static String correlationId(HttpServletRequest request) {
-        Object attribute = request.getAttribute(CorrelationId.REQUEST_ATTRIBUTE);
-        if (attribute instanceof String value && !value.isBlank()) {
-            return value;
-        }
-        return CorrelationId.current();
     }
 }

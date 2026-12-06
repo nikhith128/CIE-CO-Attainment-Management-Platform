@@ -59,7 +59,8 @@ public class SecurityConfig {
                 "X-Correlation-Id",
                 "Idempotency-Key",
                 "If-Match"));
-        configuration.setExposedHeaders(List.of("X-Correlation-Id", "ETag", "Location"));
+        configuration.setExposedHeaders(List.of(
+                "X-Correlation-Id", "ETag", "Location", "Idempotent-Replayed"));
         // Bearer tokens are used, not cookies; credentials are therefore not enabled.
         configuration.setAllowCredentials(false);
         configuration.setMaxAge(3600L);
