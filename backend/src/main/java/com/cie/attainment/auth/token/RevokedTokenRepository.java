@@ -18,4 +18,7 @@ public interface RevokedTokenRepository {
      * twice without an error.
      */
     void revoke(UUID jti, UUID userId, Instant revokedAt, Instant expiresAt, String reason);
+
+    /** Deletes revocation rows whose tokens have already expired at or before {@code before}. */
+    int purgeExpired(Instant before);
 }

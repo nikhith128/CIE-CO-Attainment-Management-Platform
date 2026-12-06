@@ -1,8 +1,8 @@
 package com.cie.attainment.auth.login;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -38,6 +38,9 @@ public class JdbcLoginAttemptRepository implements LoginAttemptRepository {
                AND attempted_at >= :since
             """;
 
+    private static final String PURGE_OLDER_THAN =
+            "DELETE FROM login_attempts WHERE attempted_at < :before";
+
     private final NamedParameterJdbcTemplate jdbc;
 
     public JdbcLoginAttemptRepository(NamedParameterJdbcTemplate jdbc) {
@@ -54,14 +57,15 @@ public class JdbcLoginAttemptRepository implements LoginAttemptRepository {
                 .addValue("failureReason", attempt.failureReason())
                 .addValue("ipAddress", attempt.ipAddress())
                 .addValue("userAgent", attempt.userAgent())
-                .addValue("attemptedAt", attempt.attemptedAt()));
+                .addValue("attemptedAt", Timestamp.from(attempt.attemptedAt())));
     }
 
     @Override
     public LoginFailureWindow failuresForUser(UUID userId, Instant since) {
         return jdbc.queryForObject(
                 FAILURES_FOR_USER,
-                Map.of("userId", userId, "since", since),
+                new MapSqlParameterSource("userId", userId)
+                        .addValue("since", Timestamp.from(since)),
                 (resultSet, rowNumber) -> {
                     OffsetDateTime last = resultSet.getObject("last_failure", OffsetDateTime.class);
                     return new LoginFailureWindow(
@@ -74,8 +78,15 @@ public class JdbcLoginAttemptRepository implements LoginAttemptRepository {
     public long failuresForIp(String ipAddress, Instant since) {
         Long failures = jdbc.queryForObject(
                 FAILURES_FOR_IP,
-                Map.of("ipAddress", ipAddress, "since", since),
+                new MapSqlParameterSource("ipAddress", ipAddress)
+                        .addValue("since", Timestamp.from(since)),
                 Long.class);
         return failures == null ? 0L : failures;
+    }
+
+    @Override
+    public int purgeOlderThan(Instant before) {
+        return jdbc.update(PURGE_OLDER_THAN,
+                new MapSqlParameterSource("before", Timestamp.from(before)));
     }
 }

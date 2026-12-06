@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -53,8 +54,15 @@ public class GlobalExceptionHandler {
         } else {
             log.debug("Mapped error {} on {}", exception.errorCode(), request.getRequestURI());
         }
-        return build(exception.errorCode(), exception.status(), exception.getMessage(),
+        ResponseEntity<ApiError> response = build(
+                exception.errorCode(), exception.status(), exception.getMessage(),
                 exception.details(), request);
+        if (exception instanceof RateLimitException rateLimited) {
+            return ResponseEntity.status(exception.status())
+                    .header(HttpHeaders.RETRY_AFTER, String.valueOf(rateLimited.retryAfterSeconds()))
+                    .body(response.getBody());
+        }
+        return response;
     }
 
     // --- Request validation ------------------------------------------------

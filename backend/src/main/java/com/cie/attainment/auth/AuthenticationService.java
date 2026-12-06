@@ -15,8 +15,8 @@ import com.cie.attainment.audit.AuditAction;
 import com.cie.attainment.audit.AuditContext;
 import com.cie.attainment.audit.AuditContextFactory;
 import com.cie.attainment.audit.AuditService;
-import com.cie.attainment.common.error.ApiException;
 import com.cie.attainment.common.error.ErrorCode;
+import com.cie.attainment.common.error.RateLimitException;
 import com.cie.attainment.common.error.UnauthorizedException;
 import java.time.Clock;
 import java.time.Instant;
@@ -118,7 +118,8 @@ public class AuthenticationService {
 
         if (loginAttempts.ipIsThrottled(context.ipAddress(), now)) {
             // Deliberately not recorded: a throttled caller must not extend its own lockout.
-            throw new ApiException(ErrorCode.RATE_LIMITED, TOO_MANY_ATTEMPTS);
+            throw new RateLimitException(
+                    TOO_MANY_ATTEMPTS, authProperties.lockout().window().toSeconds());
         }
 
         Optional<UserAccount> found = users.findByEmail(normalizedEmail);

@@ -79,6 +79,10 @@ app:
     admin-email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
     admin-password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}
     admin-name: ${APP_BOOTSTRAP_ADMIN_NAME:System Administrator}
+  retention:
+    enabled: ${APP_RETENTION_ENABLED:true}
+    cron: ${APP_RETENTION_CRON:0 15 3 * * *}
+    login-attempt-max-age: ${APP_RETENTION_LOGIN_ATTEMPT_MAX_AGE:30d}
 
 logging:
   level:

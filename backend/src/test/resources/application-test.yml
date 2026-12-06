@@ -43,6 +43,10 @@ app:
     admin-email:
     admin-password:
     admin-name: System Administrator
+  retention:
+    enabled: false
+    cron: 0 15 3 * * *
+    login-attempt-max-age: 30d
 
 logging:
   level:

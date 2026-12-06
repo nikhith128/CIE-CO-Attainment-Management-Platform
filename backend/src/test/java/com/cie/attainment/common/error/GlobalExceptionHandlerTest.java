@@ -93,6 +93,14 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void rateLimitExceptionSetsRetryAfterHeader() throws Exception {
+        mockMvc.perform(get("/probe/rate-limited"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "900"))
+                .andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+    }
+
+    @Test
     void beanValidationReturnsFieldLevelDetails() throws Exception {
         mockMvc.perform(post("/probe/body")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -172,6 +180,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/access-denied")
         void accessDenied() {
             throw new AccessDeniedException("denied by method security");
+        }
+
+        @GetMapping("/rate-limited")
+        void rateLimited() {
+            throw new RateLimitException("Too many attempts.", 900);
         }
 
         @GetMapping("/unexpected")

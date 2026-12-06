@@ -1,5 +1,6 @@
 package com.cie.attainment.auth.token;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
@@ -18,6 +19,8 @@ public class JdbcRevokedTokenRepository implements RevokedTokenRepository {
             VALUES (:jti, :userId, :revokedAt, :expiresAt, :reason)
             ON CONFLICT (jti) DO NOTHING
             """;
+    private static final String PURGE_EXPIRED =
+            "DELETE FROM auth_token_revocations WHERE expires_at <= :before";
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -36,8 +39,13 @@ public class JdbcRevokedTokenRepository implements RevokedTokenRepository {
         jdbc.update(INSERT_REVOCATION, new MapSqlParameterSource()
                 .addValue("jti", jti)
                 .addValue("userId", userId)
-                .addValue("revokedAt", revokedAt)
-                .addValue("expiresAt", expiresAt)
+                .addValue("revokedAt", Timestamp.from(revokedAt))
+                .addValue("expiresAt", Timestamp.from(expiresAt))
                 .addValue("reason", reason));
+    }
+
+    @Override
+    public int purgeExpired(Instant before) {
+        return jdbc.update(PURGE_EXPIRED, new MapSqlParameterSource("before", Timestamp.from(before)));
     }
 }

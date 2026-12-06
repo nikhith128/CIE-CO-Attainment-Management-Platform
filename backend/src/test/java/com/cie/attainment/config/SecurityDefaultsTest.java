@@ -65,4 +65,14 @@ class SecurityDefaultsTest {
         assertThat(response.getHeaders().getFirst(CorrelationId.HEADER))
                 .isEqualTo("client-correlation-123");
     }
+
+    @Test
+    void securityResponseHeadersAreApplied() {
+        ResponseEntity<String> response = rest.getForEntity("/actuator/health", String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getHeaders().getFirst("X-Content-Type-Options")).isEqualTo("nosniff");
+        assertThat(response.getHeaders().getFirst("X-Frame-Options")).isEqualTo("DENY");
+        assertThat(response.getHeaders().getFirst("Referrer-Policy")).isEqualTo("no-referrer");
+    }
 }

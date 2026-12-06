@@ -1,6 +1,8 @@
 package com.cie.attainment.common.idempotency;
 
+import java.sql.Timestamp;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -116,6 +118,13 @@ public class JdbcIdempotencyRepository implements IdempotencyRepository {
     @Override
     public void fail(IdempotencyScope scope) {
         jdbc.update(FAIL, parameters(scope));
+    }
+
+    @Override
+    public int purgeExpired(Instant before) {
+        return jdbc.update(
+                "DELETE FROM idempotency_keys WHERE expires_at <= :before",
+                new MapSqlParameterSource("before", Timestamp.from(before)));
     }
 
     private static MapSqlParameterSource parameters(IdempotencyScope scope) {

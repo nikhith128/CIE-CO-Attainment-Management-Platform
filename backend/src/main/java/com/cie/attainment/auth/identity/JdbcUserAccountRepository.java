@@ -2,6 +2,7 @@ package com.cie.attainment.auth.identity;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -56,7 +57,7 @@ public class JdbcUserAccountRepository implements UserAccountRepository {
     public void touchLastLogin(UUID id, Instant at) {
         jdbc.update(TOUCH_LAST_LOGIN, new MapSqlParameterSource()
                 .addValue("id", id)
-                .addValue("at", at));
+                .addValue("at", Timestamp.from(at)));
     }
 
     private static UserAccount mapRow(ResultSet resultSet, int rowNumber) throws SQLException {

@@ -14,6 +14,9 @@ public interface LoginAttemptRepository {
     /** Failed attempts from one IP literal since {@code since}. */
     long failuresForIp(String ipAddress, Instant since);
 
+    /** Deletes login attempt rows recorded strictly before {@code before}. */
+    int purgeOlderThan(Instant before);
+
     /**
      * @param failures      count of failed attempts inside the window
      * @param lastFailureAt newest failure, or {@code null} when the count is zero

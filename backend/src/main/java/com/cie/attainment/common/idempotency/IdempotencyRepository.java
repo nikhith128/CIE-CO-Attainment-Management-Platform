@@ -1,6 +1,7 @@
 package com.cie.attainment.common.idempotency;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -23,4 +24,7 @@ public interface IdempotencyRepository {
     void complete(IdempotencyScope scope, int responseStatus, String responseBody);
 
     void fail(IdempotencyScope scope);
+
+    /** Deletes expired idempotency rows at or before {@code before}. */
+    int purgeExpired(Instant before);
 }

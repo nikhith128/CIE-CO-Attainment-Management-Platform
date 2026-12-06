@@ -27,8 +27,8 @@ import com.cie.attainment.audit.AuditAction;
 import com.cie.attainment.audit.AuditContext;
 import com.cie.attainment.audit.AuditContextFactory;
 import com.cie.attainment.audit.AuditService;
-import com.cie.attainment.common.error.ApiException;
 import com.cie.attainment.common.error.ErrorCode;
+import com.cie.attainment.common.error.RateLimitException;
 import com.cie.attainment.common.error.UnauthorizedException;
 import java.time.Clock;
 import java.time.Duration;
@@ -184,12 +184,15 @@ class AuthenticationServiceTest {
     @Test
     void throttledIpIsRejectedBeforeTheUserIsLookedUp() {
         when(loginAttempts.ipIsThrottled("10.0.0.7", NOW)).thenReturn(true);
+        when(authProperties.lockout())
+                .thenReturn(new AuthProperties.Lockout(5, Duration.ofMinutes(15), Duration.ofMinutes(15)));
 
         assertThatThrownBy(() -> service.login(EMAIL, PASSWORD))
-                .isInstanceOfSatisfying(ApiException.class,
+                .isInstanceOfSatisfying(RateLimitException.class,
                         exception -> {
                             assertThat(exception.errorCode()).isEqualTo(ErrorCode.RATE_LIMITED);
                             assertThat(exception.status().value()).isEqualTo(429);
+                            assertThat(exception.retryAfterSeconds()).isEqualTo(900L);
                         });
 
         verifyNoInteractions(users);
