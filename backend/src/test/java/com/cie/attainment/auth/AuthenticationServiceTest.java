@@ -255,7 +255,7 @@ class AuthenticationServiceTest {
     void logoutRevokesThePresentedTokenAndAudits() {
         Instant expiresAt = NOW.plus(Duration.ofMinutes(30));
         JwtPrincipal principal = new JwtPrincipal(
-                USER_ID, INSTITUTION_ID, TOKEN_ID, expiresAt, Set.of("SYSTEM_ADMIN"));
+                USER_ID, INSTITUTION_ID, TOKEN_ID, expiresAt, List.of(), Set.of());
 
         service.logout(principal);
 
@@ -266,7 +266,7 @@ class AuthenticationServiceTest {
     @Test
     void logoutDoesNotRevokeAnAlreadyExpiredTokenButStillAudits() {
         JwtPrincipal principal = new JwtPrincipal(
-                USER_ID, INSTITUTION_ID, TOKEN_ID, NOW.minusSeconds(1), Set.of("SYSTEM_ADMIN"));
+                USER_ID, INSTITUTION_ID, TOKEN_ID, NOW.minusSeconds(1), List.of(), Set.of());
 
         service.logout(principal);
 

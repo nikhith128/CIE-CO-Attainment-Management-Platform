@@ -3,16 +3,17 @@ package com.cie.attainment.auth.web.dto;
 import com.cie.attainment.auth.identity.AuthenticatedUser;
 import com.cie.attainment.auth.identity.ScopeType;
 import com.cie.attainment.auth.identity.UserAccount;
-import com.cie.attainment.auth.identity.UserRoleGrant;
+import com.cie.attainment.auth.permission.Permission;
+import com.cie.attainment.auth.permission.RolePermissionCatalog;
 import java.util.List;
 import java.util.UUID;
 
 /**
  * Current-user payload, following the example in {@code docs/10} §6.1.
  *
- * <p>{@code permissions} is empty until the RBAC step resolves the permission matrix. Deny-by-default
- * is the safe value in the meantime; the field exists now so the response shape does not change
- * later.</p>
+ * <p>{@code permissions} lists only the codes the caller's grants can actually carry at their
+ * scope, so the UI can hide actions without guessing. The list is advisory: every endpoint still
+ * re-checks the permission and the resource's scope on the server.</p>
  */
 public record MeResponse(
         UUID id,
@@ -39,6 +40,9 @@ public record MeResponse(
                 user.email(),
                 user.institutionId(),
                 roles,
-                List.of());
+                RolePermissionCatalog.effectivePermissions(authenticated.grants()).stream()
+                        .map(Permission::code)
+                        .sorted()
+                        .toList());
     }
 }

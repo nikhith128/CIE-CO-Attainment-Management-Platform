@@ -2,6 +2,8 @@ package com.cie.attainment.auth.web;
 
 import com.cie.attainment.auth.CurrentUserService;
 import com.cie.attainment.auth.identity.AuthenticatedUser;
+import com.cie.attainment.auth.permission.Permission;
+import com.cie.attainment.auth.permission.RolePermissionCatalog;
 import com.cie.attainment.auth.token.JwtPrincipal;
 import com.cie.attainment.auth.token.RevokedTokenRepository;
 import com.cie.attainment.auth.token.TokenService;
@@ -11,14 +13,15 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -99,17 +102,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        Set<String> roles = authenticated.roleCodes();
+        Set<Permission> permissions =
+                RolePermissionCatalog.effectivePermissions(authenticated.grants());
         JwtPrincipal principal = new JwtPrincipal(
                 userId,
                 authenticated.user().institutionId(),
                 tokenId,
                 jwt.getExpiresAt(),
-                roles);
+                authenticated.grants(),
+                permissions);
 
-        List<SimpleGrantedAuthority> authorities = roles.stream()
-                .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
-                .collect(Collectors.toList());
+        List<GrantedAuthority> authorities = new ArrayList<>();
+        authenticated.roleCodes().forEach(role ->
+                authorities.add(new SimpleGrantedAuthority("ROLE_" + role)));
+        principal.permissionCodes().forEach(code ->
+                authorities.add(new SimpleGrantedAuthority(code)));
 
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, null, authorities));

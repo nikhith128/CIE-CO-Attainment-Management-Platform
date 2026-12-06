@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -33,9 +34,14 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * <p>The JWT filter is constructed here rather than exposed as a bean on purpose: Spring Boot
  * auto-registers every {@code Filter} bean with the servlet container, which would run it outside
  * the security chain and let the chain overwrite the security context.</p>
+ *
+ * <p>{@code @EnableMethodSecurity} activates {@code @PreAuthorize} for coarse permission checks.
+ * Resource-scope checks are always made by {@code AuthorizationService} inside the service layer,
+ * because an expression cannot compare against a loaded resource id safely.</p>
  */
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean

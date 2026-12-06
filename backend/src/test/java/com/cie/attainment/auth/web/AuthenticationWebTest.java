@@ -168,7 +168,10 @@ class AuthenticationWebTest {
                 .isEqualTo(INSTITUTION_ID.toString());
         assertThat(response.getBody().path("data").path("roles").get(0).path("code").asText())
                 .isEqualTo("COURSE_FACULTY");
-        assertThat(response.getBody().path("data").path("permissions").size()).isZero();
+        assertThat(response.getBody().path("data").path("permissions"))
+                .extracting(JsonNode::asText)
+                .contains("course:read:course", "marks:write:course")
+                .doesNotContain("institution:manage");
     }
 
     @Test

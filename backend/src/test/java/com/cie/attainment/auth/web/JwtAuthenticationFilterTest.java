@@ -131,10 +131,11 @@ class JwtAuthenticationFilterTest {
                     assertThat(principal.institutionId()).isEqualTo(INSTITUTION_ID);
                     assertThat(principal.tokenId()).isEqualTo(TOKEN_ID);
                     assertThat(principal.roles()).containsExactly("SYSTEM_ADMIN");
+                    assertThat(principal.permissionCodes()).contains("institution:manage");
                 });
         assertThat(authentication.getAuthorities())
                 .extracting(Object::toString)
-                .containsExactly("ROLE_SYSTEM_ADMIN");
+                .contains("ROLE_SYSTEM_ADMIN", "institution:manage");
         assertThat(chain.getRequest()).isNotNull();
     }
 
