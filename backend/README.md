@@ -72,7 +72,7 @@ Useful endpoints after startup:
 | 5. RBAC and scope guards | Complete |
 | 6. Setup APIs A (departments, years, semesters, sections, course catalogue) | Complete |
 | 7. Setup APIs B (course detail, faculty assignment, COs) | Complete |
-| 8. Policy/configuration versions | Not started |
+| 8. Policy/configuration versions | Complete |
 | 9. Hardening and handoff | Not started |
 
 See `docs/decisions/ADR-001-member1-provisional-schema.md` for the schema assumptions.
