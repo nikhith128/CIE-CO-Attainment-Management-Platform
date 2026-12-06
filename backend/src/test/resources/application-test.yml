@@ -26,6 +26,23 @@ management:
 app:
   cors:
     allowed-origins: http://localhost:5173
+  # Fixed, non-secret test values. Real secrets must never be committed.
+  auth:
+    jwt:
+      secret: test-only-secret-0123456789abcdef0123456789abcdef
+      ttl: 60m
+      issuer: cie-attainment
+    mfa-required: false
+    lockout:
+      max-failures: 5
+      window: 15m
+      duration: 15m
+  bootstrap:
+    institution-code:
+    institution-name:
+    admin-email:
+    admin-password:
+    admin-name: System Administrator
 
 logging:
   level:

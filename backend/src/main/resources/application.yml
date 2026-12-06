@@ -59,6 +59,26 @@ app:
     # Mutating requests matching these Ant patterns must send an Idempotency-Key.
     # Import/export and bulk-save endpoints opt in here when they are added.
     required-paths: []
+  auth:
+    jwt:
+      # No default: HS256 needs at least 32 bytes and a secret must never be committed.
+      secret: ${APP_JWT_SECRET:}
+      ttl: ${APP_JWT_TTL:60m}
+      issuer: ${APP_JWT_ISSUER:cie-attainment}
+    # MFA enforcement hook. No second factor is implemented yet; when true, a correct
+    # password returns 401 AUTH_MFA_REQUIRED instead of a token.
+    mfa-required: ${APP_AUTH_MFA_REQUIRED:false}
+    lockout:
+      max-failures: ${APP_AUTH_LOCKOUT_MAX_FAILURES:5}
+      window: ${APP_AUTH_LOCKOUT_WINDOW:15m}
+      duration: ${APP_AUTH_LOCKOUT_DURATION:15m}
+  bootstrap:
+    # One-time first administrator. Leave the email/password empty to disable.
+    institution-code: ${APP_BOOTSTRAP_INSTITUTION_CODE:}
+    institution-name: ${APP_BOOTSTRAP_INSTITUTION_NAME:}
+    admin-email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
+    admin-password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}
+    admin-name: ${APP_BOOTSTRAP_ADMIN_NAME:System Administrator}
 
 logging:
   level:

@@ -1,34 +1,55 @@
 package com.cie.attainment.config;
 
+import com.cie.attainment.auth.CurrentUserService;
+import com.cie.attainment.auth.token.RevokedTokenRepository;
+import com.cie.attainment.auth.token.TokenService;
+import com.cie.attainment.auth.web.ApiSecurityHandlers;
+import com.cie.attainment.auth.web.JwtAuthenticationFilter;
+import com.cie.attainment.common.web.ApiErrorWriter;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
- * Baseline security policy.
+ * Security policy.
  *
- * <p>Deny by default: only health, info and the OpenAPI/Swagger endpoints are public. The JWT
- * authentication filter and the application's permission rules are added in the authentication
- * and RBAC steps. This class deliberately does not create a default in-memory user.</p>
+ * <p>Deny by default: only health, info, the OpenAPI/Swagger endpoints and {@code POST
+ * /api/auth/login} are public. Every other request needs a valid Bearer token. Authentication and
+ * access-denied failures are rendered with the standard error envelope, so no security path returns
+ * an empty body.</p>
+ *
+ * <p>The JWT filter is constructed here rather than exposed as a bean on purpose: Spring Boot
+ * auto-registers every {@code Filter} bean with the servlet container, which would run it outside
+ * the security chain and let the chain overwrite the security context.</p>
  */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            TokenService tokenService,
+            CurrentUserService currentUserService,
+            RevokedTokenRepository revokedTokens,
+            ApiErrorWriter errorWriter) throws Exception {
+
+        JwtAuthenticationFilter jwtAuthenticationFilter =
+                new JwtAuthenticationFilter(tokenService, currentUserService, revokedTokens);
+        ApiSecurityHandlers securityHandlers = new ApiSecurityHandlers(errorWriter);
+
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
@@ -36,9 +57,12 @@ public class SecurityConfig {
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                        .authenticationEntryPoint(securityHandlers)
+                        .accessDeniedHandler(securityHandlers))
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/error").permitAll()

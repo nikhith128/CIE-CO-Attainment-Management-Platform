@@ -47,6 +47,22 @@ public class AuditContextFactory {
                 CorrelationId.of(request));
     }
 
+    /**
+     * The current request's network metadata with an explicit actor.
+     *
+     * <p>Sign-in and bootstrap act for a user who is not yet in the security context. The actor is
+     * supplied by the caller; everything else still comes from the request.</p>
+     */
+    public AuditContext forActor(UUID institutionId, UUID userId) {
+        AuditContext request = current();
+        return new AuditContext(
+                institutionId,
+                userId,
+                request.ipAddress(),
+                request.userAgent(),
+                request.requestId());
+    }
+
     private static HttpServletRequest currentRequest() {
         if (RequestContextHolder.getRequestAttributes()
                 instanceof ServletRequestAttributes attributes) {

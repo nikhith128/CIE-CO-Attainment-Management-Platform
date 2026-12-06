@@ -58,7 +58,25 @@ public class AuditService {
             Map<String, Object> after,
             String reason) {
 
-        AuditContext context = contextFactory.current();
+        record(contextFactory.current(), action, entityName, entityId, before, after, reason);
+    }
+
+    /**
+     * Records with an explicit actor context.
+     *
+     * <p>Used by sign-in and bootstrap, where the actor does not exist in the security context yet
+     * (or is not the caller of the HTTP request). The request metadata comes from the supplied
+     * context, so the row is still traceable to the request that produced it.</p>
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void record(
+            AuditContext context,
+            AuditAction action,
+            String entityName,
+            UUID entityId,
+            Map<String, Object> before,
+            Map<String, Object> after,
+            String reason) {
 
         MapSqlParameterSource parameters = new MapSqlParameterSource()
                 .addValue("institutionId", context.institutionId())
@@ -76,10 +94,12 @@ public class AuditService {
         jdbc.update(INSERT_AUDIT, parameters);
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
     public void recordCreate(String entityName, UUID entityId, Map<String, Object> after) {
         record(AuditAction.INSERT, entityName, entityId, null, after, null);
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
     public void recordUpdate(
             String entityName,
             UUID entityId,
@@ -89,16 +109,19 @@ public class AuditService {
         record(AuditAction.UPDATE, entityName, entityId, before, after, reason);
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
     public void recordDelete(String entityName, UUID entityId, Map<String, Object> before) {
         record(AuditAction.DELETE, entityName, entityId, before, null, null);
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
     public void recordSoftDelete(
             String entityName, UUID entityId, Map<String, Object> before, String reason) {
         record(AuditAction.SOFT_DELETE, entityName, entityId, before, null, reason);
     }
 
     /** Login, logout, approval, lock/unlock and similar actions that carry no field payloads. */
+    @Transactional(propagation = Propagation.MANDATORY)
     public void recordAction(AuditAction action, String entityName, UUID entityId, String reason) {
         record(action, entityName, entityId, null, null, reason);
     }
