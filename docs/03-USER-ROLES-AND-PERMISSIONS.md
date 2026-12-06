@@ -326,6 +326,11 @@ Examples:
 
 > Wildcards are illustrative only. Implement explicit permission constants; do not ship a string-wildcard evaluator without tests.
 
+> **Implementation status (Member 1, 2026-12-07):** the explicit constants live in
+> `auth.permission.Permission`, the role matrix in `auth.permission.RolePermissionCatalog`, and the
+> scope decision in `auth.permission.AuthorizationService`. Code names are treated as stable until
+> the API contract confirms them; see [ADR-005](decisions/ADR-005-rbac-and-scope-enforcement.md).
+
 ---
 
 ## 8. Edge Cases and Rules

@@ -1,0 +1,37 @@
+# Integration test profile (used by *IT classes under -Pintegration).
+# Uses PostgreSQL (via Testcontainers when Docker is available, or DB_URL/DB_USERNAME/DB_PASSWORD).
+spring:
+  main:
+    banner-mode: off
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    clean-disabled: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+app:
+  cors:
+    allowed-origins: http://localhost:5173
+  auth:
+    jwt:
+      secret: integration-only-secret-0123456789abcdef0123456789
+      ttl: 60m
+      issuer: cie-attainment
+    mfa-required: false
+    lockout:
+      max-failures: 5
+      window: 15m
+      duration: 15m
+  bootstrap:
+    institution-code:
+    institution-name:
+    admin-email:
+    admin-password:
+    admin-name: System Administrator
+  retention:
+    enabled: false
+    cron: 0 15 3 * * *
+    login-attempt-max-age: 30d

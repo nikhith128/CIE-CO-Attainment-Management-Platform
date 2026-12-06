@@ -1,0 +1,197 @@
+package com.cie.attainment.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.cie.attainment.auth.identity.JdbcUserRoleGrantRepository;
+import com.cie.attainment.auth.identity.UserRoleGrant;
+import com.cie.attainment.auth.token.JdbcRevokedTokenRepository;
+import com.cie.attainment.common.idempotency.IdempotencyScope;
+import com.cie.attainment.common.idempotency.JdbcIdempotencyRepository;
+import com.cie.attainment.configuration.CalculationPolicyVersion;
+import com.cie.attainment.configuration.CoAverageBlankRule;
+import com.cie.attainment.configuration.JdbcCalculationPolicyRepository;
+import com.cie.attainment.configuration.MarkInclusionRule;
+import com.cie.attainment.configuration.PoPsoCombineRule;
+import com.cie.attainment.configuration.PolicyRoundingMode;
+import com.cie.attainment.configuration.PolicyStatus;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ConditionEvaluationResult;
+import org.junit.jupiter.api.extension.ExecutionCondition;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.ExtensionContext;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.containers.PostgreSQLContainer;
+
+/**
+ * Full PostgreSQL + Flyway ({@code V1}–{@code V12}) integration test executed only under Maven
+ * profile {@code -Pintegration}.
+ *
+ * <p>Targets {@code DB_URL}/{@code DB_USERNAME}/{@code DB_PASSWORD} when configured, or falls back
+ * to a Testcontainers PostgreSQL 17 instance when Docker is available.</p>
+ */
+@SpringBootTest
+@ActiveProfiles("integration")
+@ExtendWith(PostgresFlywayAndLifecycleIT.PostgresAvailableCondition.class)
+class PostgresFlywayAndLifecycleIT {
+
+    private static PostgreSQLContainer<?> container;
+
+    static boolean hasExternalDb() {
+        String url = System.getenv("DB_URL");
+        String password = System.getenv("DB_PASSWORD");
+        return url != null && !url.isBlank() && password != null && !password.isBlank();
+    }
+
+    static class PostgresAvailableCondition implements ExecutionCondition {
+        @Override
+        public ConditionEvaluationResult evaluateExecutionCondition(ExtensionContext context) {
+            if (hasExternalDb()) {
+                return ConditionEvaluationResult.enabled("Using external DB_URL");
+            }
+            if (DockerClientFactory.instance().isDockerAvailable()) {
+                return ConditionEvaluationResult.enabled("Using Docker Testcontainers");
+            }
+            return ConditionEvaluationResult.disabled(
+                    "Requires either DB_URL + DB_PASSWORD or Docker Desktop");
+        }
+    }
+
+    @DynamicPropertySource
+    static void dataSourceProperties(DynamicPropertyRegistry registry) {
+        if (hasExternalDb()) {
+            registry.add("spring.datasource.url", () -> System.getenv("DB_URL"));
+            registry.add("spring.datasource.username",
+                    () -> System.getenv().getOrDefault("DB_USERNAME", "cie_app"));
+            registry.add("spring.datasource.password", () -> System.getenv("DB_PASSWORD"));
+        } else {
+            if (container == null) {
+                container = new PostgreSQLContainer<>("postgres:17-alpine")
+                        .withDatabaseName("cie_attainment_it")
+                        .withUsername("cie_app")
+                        .withPassword("cie_it_secret");
+                container.start();
+            }
+            registry.add("spring.datasource.url", container::getJdbcUrl);
+            registry.add("spring.datasource.username", container::getUsername);
+            registry.add("spring.datasource.password", container::getPassword);
+        }
+    }
+
+    @Autowired
+    private NamedParameterJdbcTemplate jdbc;
+
+    @Autowired
+    private JdbcRevokedTokenRepository revokedTokens;
+
+    @Autowired
+    private JdbcIdempotencyRepository idempotencyKeys;
+
+    @Autowired
+    private JdbcUserRoleGrantRepository grants;
+
+    @Autowired
+    private JdbcCalculationPolicyRepository policies;
+
+    @Test
+    void flywayMigrationsAuditAppendOnlyTokenRevocationAndIdempotencyWorkAgainstPostgres() {
+        Integer migrationCount = jdbc.queryForObject(
+                "SELECT count(*) FROM flyway_schema_history WHERE success = true",
+                Map.of(),
+                Integer.class);
+        assertThat(migrationCount).isGreaterThanOrEqualTo(12);
+
+        UUID institutionId = UUID.randomUUID();
+        String instCode = "IT_" + institutionId.toString().substring(0, 8).toUpperCase();
+        jdbc.update(
+                "INSERT INTO institutions (id, name, code) VALUES (:id, 'Test Inst', :code)",
+                new MapSqlParameterSource("id", institutionId).addValue("code", instCode));
+
+        UUID userId = UUID.randomUUID();
+        jdbc.update(
+                "INSERT INTO users (id, institution_id, full_name, email, status)"
+                        + " VALUES (:id, :inst, 'IT Admin', :email, 'ACTIVE')",
+                new MapSqlParameterSource("id", userId)
+                        .addValue("inst", institutionId)
+                        .addValue("email", "it-admin-" + userId + "@example.edu"));
+
+        // Token revocation + expiry purge
+        UUID jti = UUID.randomUUID();
+        Instant now = Instant.now();
+        revokedTokens.revoke(jti, userId, now, now.plusSeconds(3600), "LOGOUT");
+        assertThat(revokedTokens.existsByJti(jti)).isTrue();
+        assertThat(revokedTokens.purgeExpired(now.plusSeconds(3601))).isGreaterThanOrEqualTo(1);
+
+        // Idempotency key reserve + complete + replay check
+        IdempotencyScope scope = new IdempotencyScope(
+                institutionId, userId, "POST", "/api/departments", UUID.randomUUID().toString());
+        assertThat(idempotencyKeys.tryStart(scope, "hash-1", Duration.ofHours(24))).isTrue();
+        idempotencyKeys.complete(scope, 201, "{\"ok\":true}");
+        assertThat(idempotencyKeys.find(scope))
+                .isPresent()
+                .get()
+                .satisfies(stored -> assertThat(stored.responseStatus()).isEqualTo(201));
+
+        // audit_logs must remain append-only
+        UUID auditId = UUID.randomUUID();
+        jdbc.update(
+                "INSERT INTO audit_logs (id, institution_id, user_id, entity_name, action_type)"
+                        + " VALUES (:id, :inst, :user, 'users', 'OTHER')",
+                new MapSqlParameterSource("id", auditId)
+                        .addValue("inst", institutionId)
+                        .addValue("user", userId));
+        assertThatThrownBy(() -> jdbc.update(
+                "DELETE FROM audit_logs WHERE id = :id",
+                Map.of("id", auditId)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        // Verify union query on grants runs cleanly against PostgreSQL
+        List<UserRoleGrant> userGrants = grants.findActiveGrants(userId);
+        assertThat(userGrants).isEmpty();
+
+        // Policy draft insert + approve + overlap exclusion check
+        UUID policyId = UUID.randomUUID();
+        CalculationPolicyVersion draft = new CalculationPolicyVersion(
+                policyId, institutionId, 1, "IT Policy", PolicyStatus.DRAFT,
+                new BigDecimal("50.00"), new BigDecimal("50.00"),
+                new BigDecimal("90.00"), new BigDecimal("10.00"),
+                new BigDecimal("60.00"),
+                new BigDecimal("50.00"), new BigDecimal("60.00"), new BigDecimal("70.00"),
+                PolicyRoundingMode.ROUNDUP, 2,
+                MarkInclusionRule.EXCLUDE_FROM_DENOMINATOR,
+                MarkInclusionRule.EXCLUDE_FROM_DENOMINATOR,
+                MarkInclusionRule.EXCLUDE_FROM_DENOMINATOR,
+                MarkInclusionRule.EXCLUDE_FROM_DENOMINATOR,
+                Map.of("source", "CIE_I_SEE", "max_marks", 50),
+                PoPsoCombineRule.SEPARATE,
+                CoAverageBlankRule.EXCLUDE_BLANK,
+                Map.of(),
+                LocalDate.of(2026, 8, 1),
+                null,
+                null,
+                null,
+                "IT draft",
+                null,
+                null);
+        policies.insertDraft(draft, userId);
+        policies.approve(institutionId, policyId, userId, Instant.now());
+        assertThat(policies.findOverlappingApprovedIds(
+                institutionId, UUID.randomUUID(), LocalDate.of(2026, 9, 1), null))
+                .containsExactly(policyId);
+    }
+}
