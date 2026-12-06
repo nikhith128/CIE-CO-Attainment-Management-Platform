@@ -9,6 +9,21 @@ Member 1 (Foundation and Security) backend. This module is built against the dat
 - PostgreSQL 15+
 - No global Maven installation is required; use the Maven Wrapper.
 
+> **Windows note — which JDK is used.** The Maven Wrapper picks up `JAVA_HOME` first, then `PATH`.
+> If another JDK is installed, point `JAVA_HOME` at JDK 21 for the session:
+>
+> ```powershell
+> $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
+> ```
+>
+> To make it permanent for your user account (optional):
+>
+> ```powershell
+> [Environment]::SetEnvironmentVariable("JAVA_HOME", "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot", "User")
+> ```
+>
+> Confirm with `.\mvnw.cmd -v` — it must print `Java version: 21...`.
+
 ## Environment variables
 
 | Variable | Required | Purpose |
@@ -25,7 +40,8 @@ Later steps add `APP_JWT_SECRET` and the one-time `APP_BOOTSTRAP_*` variables.
 
 ```powershell
 # Unit and web-slice tests (no database required)
-.\mvnw.cmd test
+# cmd /c avoids PowerShell treating Maven's stderr warnings as a failed command.
+cmd /c ".\mvnw.cmd -B test"; Write-Output "EXITCODE=$LASTEXITCODE"
 
 # Compile only
 .\mvnw.cmd -DskipTests package
