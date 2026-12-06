@@ -57,6 +57,18 @@ public class CourseService {
         return courses.findPage(institutionId, departmentId, pageable);
     }
 
+    @Transactional(readOnly = true)
+    public Course get(UUID courseId) {
+        if (courseId == null) {
+            throw new ValidationException("courseId", "courseId is required.");
+        }
+        UUID institutionId = authorization.currentInstitutionId();
+        Course course = courses.findById(institutionId, courseId)
+                .orElseThrow(() -> new NotFoundException("Course", courseId));
+        authorization.requireAnyCourseRead(course.id(), course.departmentId());
+        return course;
+    }
+
     @Transactional
     public Course create(
             UUID departmentId,
@@ -74,16 +86,9 @@ public class CourseService {
             throw new ValidationException("departmentId", "departmentId is required.");
         }
         String normalizedCode = TextNormalizer.code(code, "code");
-        String normalizedTitle = TextNormalizer.required(title, "title");
-        if (credits == null || credits.signum() < 0
-                || credits.compareTo(new BigDecimal("99.99")) > 0) {
-            throw new ValidationException(
-                    "credits", "credits must be between 0.00 and 99.99.");
-        }
-        if (expectedCoCount != null && (expectedCoCount < 1 || expectedCoCount > 20)) {
-            throw new ValidationException(
-                    "expectedCoCount", "expectedCoCount must be between 1 and 20.");
-        }
+        String normalizedTitle = normalizeTitle(title);
+        validateCredits(credits);
+        validateExpectedCoCount(expectedCoCount);
         String normalizedType = normalizeOptional(courseType, "courseType");
 
         departments.findById(institutionId, departmentId)
@@ -114,6 +119,82 @@ public class CourseService {
                         "An inserted course could not be read back"));
         audit.recordCreate(ENTITY, saved.id(), snapshot(saved));
         return saved;
+    }
+
+    @Transactional
+    public Course update(
+            UUID courseId,
+            String title,
+            BigDecimal credits,
+            String courseType,
+            Integer expectedCoCount) {
+
+        if (courseId == null) {
+            throw new ValidationException("courseId", "courseId is required.");
+        }
+        UUID institutionId = authorization.currentInstitutionId();
+        UUID actorId = authorization.currentUserId();
+
+        Course existing = courses.findById(institutionId, courseId)
+                .orElseThrow(() -> new NotFoundException("Course", courseId));
+        authorization.requireCourse(Permission.COURSE_UPDATE, existing.id(), existing.departmentId());
+
+        if (title == null && credits == null && courseType == null && expectedCoCount == null) {
+            throw new ValidationException(
+                    "request", "At least one updatable field must be provided.");
+        }
+
+        String updatedTitle = title == null ? existing.title() : normalizeTitle(title);
+        BigDecimal updatedCredits = credits == null ? existing.credits() : validateCredits(credits);
+        String updatedType = courseType == null
+                ? existing.courseType()
+                : normalizeOptional(courseType, "courseType");
+        Integer updatedExpectedCoCount = expectedCoCount == null
+                ? existing.expectedCoCount()
+                : validateExpectedCoCount(expectedCoCount);
+
+        Course updated = new Course(
+                existing.id(),
+                existing.departmentId(),
+                existing.code(),
+                updatedTitle,
+                updatedCredits,
+                updatedType,
+                updatedExpectedCoCount,
+                existing.createdAt(),
+                existing.updatedAt());
+        courses.update(updated, actorId);
+
+        Course saved = courses.findById(institutionId, courseId)
+                .orElseThrow(() -> new IllegalStateException(
+                        "An updated course could not be read back"));
+        audit.recordUpdate(ENTITY, saved.id(), snapshot(existing), snapshot(saved), null);
+        return saved;
+    }
+
+    private static String normalizeTitle(String title) {
+        String normalized = TextNormalizer.required(title, "title");
+        if (normalized.length() > 200) {
+            throw new ValidationException("title", "title must be at most 200 characters.");
+        }
+        return normalized;
+    }
+
+    private static BigDecimal validateCredits(BigDecimal credits) {
+        if (credits == null || credits.signum() < 0
+                || credits.compareTo(new BigDecimal("99.99")) > 0) {
+            throw new ValidationException(
+                    "credits", "credits must be between 0.00 and 99.99.");
+        }
+        return credits;
+    }
+
+    private static Integer validateExpectedCoCount(Integer expectedCoCount) {
+        if (expectedCoCount != null && (expectedCoCount < 1 || expectedCoCount > 20)) {
+            throw new ValidationException(
+                    "expectedCoCount", "expectedCoCount must be between 1 and 20.");
+        }
+        return expectedCoCount;
     }
 
     private static String normalizeOptional(String value, String field) {

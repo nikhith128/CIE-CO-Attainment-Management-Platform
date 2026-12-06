@@ -15,4 +15,6 @@ public interface CourseRepository {
     boolean existsByCode(UUID departmentId, String code);
 
     void insert(Course course, UUID actorId);
+
+    void update(Course course, UUID actorId);
 }

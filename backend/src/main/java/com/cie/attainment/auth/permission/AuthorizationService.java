@@ -105,6 +105,30 @@ public class AuthorizationService {
     }
 
     /**
+     * Course-level read check that accepts either an assigned course/global {@code course:read:course}
+     * grant or a department-level {@code course:read:department} grant (such as an HOD).
+     */
+    public void requireAnyCourseRead(UUID courseId, UUID departmentId) {
+        JwtPrincipal principal = currentPrincipal();
+        AccessContext courseContext = AccessContext.course(courseId, departmentId);
+        AccessContext departmentContext = AccessContext.department(departmentId);
+        if (allows(principal.grants(), Permission.COURSE_READ_SCOPED, courseContext, principal.userId())
+                || allows(principal.grants(), Permission.COURSE_READ_DEPARTMENT, departmentContext,
+                        principal.userId())) {
+            return;
+        }
+
+        log.warn(
+                "Access denied for user {}: neither {} nor {} satisfied for course {} in department {}",
+                principal.userId(),
+                Permission.COURSE_READ_SCOPED.code(),
+                Permission.COURSE_READ_DEPARTMENT.code(),
+                courseId,
+                departmentId);
+        throw new ForbiddenException(DENIED_MESSAGE);
+    }
+
+    /**
      * Pure authorization decision.
      *
      * @param grants      the caller's active grants, loaded from the database this request

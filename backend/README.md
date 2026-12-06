@@ -71,7 +71,7 @@ Useful endpoints after startup:
 | 4. Authentication (JWT, MFA hook) | Complete |
 | 5. RBAC and scope guards | Complete |
 | 6. Setup APIs A (departments, years, semesters, sections, course catalogue) | Complete |
-| 7. Setup APIs B (course detail, faculty assignment, COs) | Not started |
+| 7. Setup APIs B (course detail, faculty assignment, COs) | Complete |
 | 8. Policy/configuration versions | Not started |
 | 9. Hardening and handoff | Not started |
 

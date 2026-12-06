@@ -25,7 +25,21 @@ public class JdbcUserRoleGrantRepository implements UserRoleGrantRepository {
                AND ur.revoked_at IS NULL
                AND ur.deleted_at IS NULL
                AND r.deleted_at IS NULL
-             ORDER BY r.name, ur.scope_type, ur.department_id, ur.course_id, ur.section_id
+            UNION
+            SELECT 'COURSE_FACULTY' AS role_code,
+                   CASE WHEN cf.section_id IS NULL THEN 'COURSE' ELSE 'SECTION' END AS scope_type,
+                   NULL::uuid AS department_id,
+                   cf.course_id,
+                   cf.section_id
+              FROM course_faculty cf
+              JOIN courses c ON c.id = cf.course_id
+              JOIN users u ON u.id = cf.faculty_user_id
+             WHERE cf.faculty_user_id = :userId
+               AND cf.deleted_at IS NULL
+               AND c.deleted_at IS NULL
+               AND u.deleted_at IS NULL
+               AND u.status = 'ACTIVE'
+             ORDER BY 1, 2, 3, 4, 5
             """;
 
     private static final RowMapper<UserRoleGrant> ROW_MAPPER =

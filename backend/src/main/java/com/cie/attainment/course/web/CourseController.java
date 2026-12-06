@@ -7,6 +7,7 @@ import com.cie.attainment.course.Course;
 import com.cie.attainment.course.CourseService;
 import com.cie.attainment.course.web.dto.CourseResponse;
 import com.cie.attainment.course.web.dto.CreateCourseRequest;
+import com.cie.attainment.course.web.dto.UpdateCourseRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -19,6 +20,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -73,5 +76,28 @@ public class CourseController {
                 request.courseType(),
                 request.expectedCoCount());
         return ApiResponse.of(CourseResponse.from(created));
+    }
+
+    @GetMapping("/{courseId}")
+    @PreAuthorize("hasAnyAuthority('course:read:course', 'course:read:department')")
+    @Operation(summary = "Get course details")
+    public ApiResponse<CourseResponse> get(@PathVariable UUID courseId) {
+        return ApiResponse.of(CourseResponse.from(courses.get(courseId)));
+    }
+
+    @PatchMapping(path = "/{courseId}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("hasAuthority('course:update:course')")
+    @Operation(summary = "Update mutable course attributes")
+    public ApiResponse<CourseResponse> update(
+            @PathVariable UUID courseId,
+            @Valid @RequestBody UpdateCourseRequest request) {
+
+        Course updated = courses.update(
+                courseId,
+                request.title(),
+                request.credits(),
+                request.courseType(),
+                request.expectedCoCount());
+        return ApiResponse.of(CourseResponse.from(updated));
     }
 }

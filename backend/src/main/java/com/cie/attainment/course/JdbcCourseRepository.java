@@ -121,6 +121,25 @@ public class JdbcCourseRepository implements CourseRepository {
                         .addValue("updatedBy", actorId));
     }
 
+    @Override
+    public void update(Course course, UUID actorId) {
+        jdbc.update(
+                "UPDATE courses"
+                        + " SET course_name = :title,"
+                        + "     credits = :credits,"
+                        + "     course_type = :courseType,"
+                        + "     expected_co_count = :expectedCoCount,"
+                        + "     updated_by = :updatedBy"
+                        + " WHERE id = :id AND deleted_at IS NULL",
+                new MapSqlParameterSource()
+                        .addValue("id", course.id())
+                        .addValue("title", course.title())
+                        .addValue("credits", course.credits())
+                        .addValue("courseType", course.courseType())
+                        .addValue("expectedCoCount", course.expectedCoCount())
+                        .addValue("updatedBy", actorId));
+    }
+
     private static Integer nullableInt(ResultSet rs, String column) throws SQLException {
         int value = rs.getInt(column);
         return rs.wasNull() ? null : value;

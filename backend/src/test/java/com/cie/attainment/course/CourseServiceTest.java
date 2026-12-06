@@ -130,6 +130,66 @@ class CourseServiceTest {
         verifyNoInteractions(audit);
     }
 
+    @Test
+    void getEnforcesCourseOrDepartmentReadScope() {
+        UUID courseId = UUID.randomUUID();
+        Course course = new Course(
+                courseId, DEPARTMENT_ID, "1BCS302", "OOPJ",
+                new BigDecimal("4.00"), "IPCC", 6, Instant.now(), Instant.now());
+        when(authorization.currentInstitutionId()).thenReturn(INSTITUTION_ID);
+        when(courses.findById(INSTITUTION_ID, courseId)).thenReturn(Optional.of(course));
+
+        Course loaded = service.get(courseId);
+
+        verify(authorization).requireAnyCourseRead(courseId, DEPARTMENT_ID);
+        assertThat(loaded).isEqualTo(course);
+    }
+
+    @Test
+    void updateModifiesOnlyProvidedFieldsAndAuditsBeforeAndAfter() {
+        UUID courseId = UUID.randomUUID();
+        Course before = new Course(
+                courseId, DEPARTMENT_ID, "1BCS302", "OOPJ",
+                new BigDecimal("4.00"), "IPCC", 5, Instant.now(), Instant.now());
+        Course after = new Course(
+                courseId, DEPARTMENT_ID, "1BCS302", "OOPJ Updated",
+                new BigDecimal("4.00"), null, 6, before.createdAt(), Instant.now());
+
+        when(authorization.currentInstitutionId()).thenReturn(INSTITUTION_ID);
+        when(authorization.currentUserId()).thenReturn(ACTOR_ID);
+        when(courses.findById(INSTITUTION_ID, courseId))
+                .thenReturn(Optional.of(before))
+                .thenReturn(Optional.of(after));
+
+        Course updated = service.update(courseId, "  OOPJ Updated ", null, "", 6);
+
+        verify(authorization).requireCourse(Permission.COURSE_UPDATE, courseId, DEPARTMENT_ID);
+        ArgumentCaptor<Course> savedCaptor = ArgumentCaptor.forClass(Course.class);
+        verify(courses).update(savedCaptor.capture(), eq(ACTOR_ID));
+        assertThat(savedCaptor.getValue().title()).isEqualTo("OOPJ Updated");
+        assertThat(savedCaptor.getValue().credits()).isEqualByComparingTo("4.00");
+        assertThat(savedCaptor.getValue().courseType()).isNull();
+        assertThat(savedCaptor.getValue().expectedCoCount()).isEqualTo(6);
+        verify(audit).recordUpdate(eq("courses"), eq(courseId), any(), any(), eq(null));
+        assertThat(updated).isEqualTo(after);
+    }
+
+    @Test
+    void updateRejectsEmptyPatchPayload() {
+        UUID courseId = UUID.randomUUID();
+        Course before = new Course(
+                courseId, DEPARTMENT_ID, "1BCS302", "OOPJ",
+                new BigDecimal("4.00"), "IPCC", 5, Instant.now(), Instant.now());
+        when(authorization.currentInstitutionId()).thenReturn(INSTITUTION_ID);
+        when(authorization.currentUserId()).thenReturn(ACTOR_ID);
+        when(courses.findById(INSTITUTION_ID, courseId)).thenReturn(Optional.of(before));
+
+        assertThatThrownBy(() -> service.update(courseId, null, null, null, null))
+                .isInstanceOf(ValidationException.class);
+
+        verifyNoInteractions(audit);
+    }
+
     private static Department department() {
         return new Department(
                 DEPARTMENT_ID, INSTITUTION_ID, "Computer Science", "CSE",
