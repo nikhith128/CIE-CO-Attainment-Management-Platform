@@ -59,3 +59,6 @@ logging:
   level:
     root: INFO
     com.cie.attainment: INFO
+  pattern:
+    # Adds the correlation ID to every log line; "-" when outside a request.
+    level: "%5p [${spring.application.name:},%X{correlationId:-}]"

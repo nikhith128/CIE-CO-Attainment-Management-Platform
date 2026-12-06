@@ -65,7 +65,7 @@ Useful endpoints after startup:
 | Step | Status |
 |---|---|
 | 1. Project skeleton | Complete |
-| 2. Shared errors, correlation ID, pagination | Not started |
+| 2. Shared errors, correlation ID, pagination | Complete |
 | 3. Audit helper and idempotency | Not started |
 | 4. Authentication (JWT, MFA hook) | Not started |
 | 5. RBAC and scope guards | Not started |
