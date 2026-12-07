@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,9 @@ class TokenServiceTest {
 
     private static final String SECRET = "unit-test-secret-0123456789abcdef0123456789";
     private static final String ISSUER = "cie-attainment-test";
-    private static final Instant NOW = Instant.parse("2026-12-07T10:00:00Z");
+    // Anchored to the real clock so the token never expires, but truncated to whole seconds because
+    // JWT numeric dates have second precision.
+    private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.SECONDS);
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
 
     private TokenService tokenService;

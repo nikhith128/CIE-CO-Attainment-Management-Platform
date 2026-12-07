@@ -39,7 +39,7 @@ import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 /**
- * Full PostgreSQL + Flyway ({@code V1}–{@code V12}) integration test executed only under Maven
+ * Full PostgreSQL + Flyway ({@code V1}–{@code V14}) integration test executed only under Maven
  * profile {@code -Pintegration}.
  *
  * <p>Targets {@code DB_URL}/{@code DB_USERNAME}/{@code DB_PASSWORD} when configured, or falls back
@@ -114,7 +114,26 @@ class PostgresFlywayAndLifecycleIT {
                 "SELECT count(*) FROM flyway_schema_history WHERE success = true",
                 Map.of(),
                 Integer.class);
-        assertThat(migrationCount).isGreaterThanOrEqualTo(12);
+        assertThat(migrationCount).isGreaterThanOrEqualTo(14);
+
+        // V13: the run header now exists and is the FK target for every result table.
+        assertThat(jdbc.queryForObject(
+                "SELECT to_regclass('public.calculation_runs') IS NOT NULL",
+                Map.of(),
+                Boolean.class)).isTrue();
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM pg_indexes WHERE indexname = 'uq_run_current'",
+                Map.of(),
+                Integer.class)).isEqualTo(1);
+
+        Integer unvalidatedConstraints = jdbc.queryForObject(
+                "SELECT count(*) FROM pg_constraint WHERE conname IN"
+                        + " ('fk_scr_run','fk_cca_run','fk_ppr_run','ck_policy_thresholds',"
+                        + "  'ck_choice_groups_pick','ck_survey_responses_rating','ck_ppr_basis')"
+                        + " AND NOT convalidated",
+                Map.of(),
+                Integer.class);
+        assertThat(unvalidatedConstraints).isEqualTo(7);
 
         UUID institutionId = UUID.randomUUID();
         String instCode = "IT_" + institutionId.toString().substring(0, 8).toUpperCase();
@@ -159,6 +178,12 @@ class PostgresFlywayAndLifecycleIT {
                 "DELETE FROM audit_logs WHERE id = :id",
                 Map.of("id", auditId)))
                 .isInstanceOf(DataIntegrityViolationException.class);
+
+        // V14: documented actions that the original CHECK rejected must now be recorded verbatim.
+        jdbc.update(
+                "INSERT INTO audit_logs (institution_id, user_id, entity_name, action_type)"
+                        + " VALUES (:inst, :user, 'student_marks', 'MARKS_UPDATED')",
+                new MapSqlParameterSource("inst", institutionId).addValue("user", userId));
 
         // Verify union query on grants runs cleanly against PostgreSQL
         List<UserRoleGrant> userGrants = grants.findActiveGrants(userId);
