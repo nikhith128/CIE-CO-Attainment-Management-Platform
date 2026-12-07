@@ -17,5 +17,7 @@ public enum AuditAction {
     UNLOCK,
     APPROVE,
     EXPORT,
+    MARKS_UPDATED,
+    POLICY_ACTIVATED,
     OTHER
 }

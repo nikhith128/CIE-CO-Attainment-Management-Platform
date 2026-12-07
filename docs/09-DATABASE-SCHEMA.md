@@ -1075,6 +1075,13 @@ Forward-only Flyway migrations. Names are illustrative (`[PROPOSED]`); final num
 - Every migration is tested against a restored production-like snapshot before release.
 - Schema changes require a documentation update in this file and in `16`.
 
+**Implementation note (2026-12-07).** The applied schema uses real migrations `V1`–`V14`
+(`V13__calculation_runs.sql`, `V14__constraint_and_index_corrections.sql`), not the illustrative
+`V001`–`V016` numbering above. `V13` adds the run header required by §9.2; `V14` closes the
+constraint/index defects recorded in [ADR-010](decisions/ADR-010-forward-only-database-corrections.md).
+The academic defaults called out as pending in §9.1 and §10.2 are unchanged until their decisions
+are approved.
+
 ---
 
 ## 16. Data Retention and Deletion

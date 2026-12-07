@@ -61,6 +61,25 @@ class CalculationPolicyValidatorTest {
     }
 
     @Test
+    void rejectsEqualThresholdsBecauseTheyCreateAnEmptyLevelBand() {
+        CalculationPolicyVersion equal = withThresholds(
+                new BigDecimal("50.00"), new BigDecimal("50.00"), new BigDecimal("70.00"));
+        assertThatThrownBy(() -> CalculationPolicyValidator.requireValid(equal))
+                .isInstanceOf(PolicyException.class)
+                .extracting(ex -> ((PolicyException) ex).errorCode())
+                .isEqualTo(ErrorCode.POLICY_THRESHOLDS_UNORDERED);
+    }
+
+    @Test
+    void rejectsRoundingModesOtherThanRoundUp() {
+        CalculationPolicyVersion halfUp = withRounding(PolicyRoundingMode.ROUND_HALF_UP);
+        List<ApiErrorDetail> issues = CalculationPolicyValidator.collectIssues(halfUp);
+        assertThat(issues).extracting(ApiErrorDetail::field).contains("roundingMode");
+        assertThatThrownBy(() -> CalculationPolicyValidator.requireValid(halfUp))
+                .isInstanceOf(ValidationException.class);
+    }
+
+    @Test
     void rejectsInvalidDatesAndRoundingDecimalsAndCollectsMultipleIssues() {
         CalculationPolicyVersion base = validDraft();
         CalculationPolicyVersion badDates = new CalculationPolicyVersion(
@@ -138,6 +157,20 @@ class CalculationPolicyValidatorTest {
                 base.status(), base.formativeWeight(), base.summativeWeight(),
                 base.directWeight(), base.indirectWeight(), base.targetStudentScorePct(),
                 t1, t2, t3, base.roundingMode(), base.roundingDecimals(),
+                base.missingMarkRule(), base.absentMarkRule(), base.withheldMarkRule(),
+                base.exemptMarkRule(), base.summativeSource(), base.poPsoCombineRule(),
+                base.coAverageBlankRule(), base.parameters(), base.effectiveFrom(),
+                base.effectiveTo(), null, null, null, null, null);
+    }
+
+    private static CalculationPolicyVersion withRounding(PolicyRoundingMode roundingMode) {
+        CalculationPolicyVersion base = validDraft();
+        return new CalculationPolicyVersion(
+                base.id(), base.institutionId(), base.versionNo(), base.versionName(),
+                base.status(), base.formativeWeight(), base.summativeWeight(),
+                base.directWeight(), base.indirectWeight(), base.targetStudentScorePct(),
+                base.thresholdLevel1(), base.thresholdLevel2(), base.thresholdLevel3(),
+                roundingMode, base.roundingDecimals(),
                 base.missingMarkRule(), base.absentMarkRule(), base.withheldMarkRule(),
                 base.exemptMarkRule(), base.summativeSource(), base.poPsoCombineRule(),
                 base.coAverageBlankRule(), base.parameters(), base.effectiveFrom(),

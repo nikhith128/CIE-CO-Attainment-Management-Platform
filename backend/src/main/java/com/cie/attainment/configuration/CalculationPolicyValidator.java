@@ -140,11 +140,11 @@ public final class CalculationPolicyValidator {
                     "thresholdLevel3 must be between 0.00 and 100.00.",
                     t3));
         }
-        if (valid1 && valid2 && valid3 && (t1.compareTo(t2) > 0 || t2.compareTo(t3) > 0)) {
+        if (valid1 && valid2 && valid3 && (t1.compareTo(t2) >= 0 || t2.compareTo(t3) >= 0)) {
             issues.add(new ApiErrorDetail(
                     "thresholdLevel1",
                     ErrorCode.POLICY_THRESHOLDS_UNORDERED.name(),
-                    "Thresholds must satisfy thresholdLevel1 <= thresholdLevel2 <= thresholdLevel3.",
+                    "Thresholds must satisfy thresholdLevel1 < thresholdLevel2 < thresholdLevel3.",
                     t1 + ", " + t2 + ", " + t3));
         }
         return issues;
@@ -172,6 +172,12 @@ public final class CalculationPolicyValidator {
                     ErrorCode.REQUIRED_FIELD_MISSING.name(),
                     "roundingMode is required.",
                     null));
+        } else if (policy.roundingMode() != PolicyRoundingMode.ROUNDUP) {
+            issues.add(new ApiErrorDetail(
+                    "roundingMode",
+                    ErrorCode.VALIDATION_FAILED.name(),
+                    "roundingMode must be ROUNDUP: it is the confirmed Excel ROUNDUP parity rule.",
+                    policy.roundingMode()));
         }
         if (policy.roundingDecimals() < MIN_DECIMALS || policy.roundingDecimals() > MAX_DECIMALS) {
             issues.add(new ApiErrorDetail(
