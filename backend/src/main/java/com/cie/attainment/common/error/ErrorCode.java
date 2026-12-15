@@ -4,17 +4,6 @@ import org.springframework.http.HttpStatus;
 
 /**
  * Stable, machine-readable error codes.
- *
- * <p>Codes are never localised and never change meaning. The HTTP status attached to a code is the
- * default; a specific call site may override it only where {@code docs/10} documents a different
- * status for the same business condition.</p>
- *
- * <p>Only codes owned by Member 1 and the generic catalogue are listed. Roster, marks, assessment,
- * mapping, calculation, survey, action-plan and import/export codes are added by the members who
- * own those modules.</p>
- *
- * <p>Source: {@code docs/10-API-DOCUMENTATION.md} §3.3. Additions are recorded in
- * {@code docs/decisions/ADR-002-shared-api-utilities.md}.</p>
  */
 public enum ErrorCode {
 
@@ -55,6 +44,15 @@ public enum ErrorCode {
     MARKS_DUPLICATE_CELL(HttpStatus.BAD_REQUEST),
     ATTENDANCE_INVALID_COUNT(HttpStatus.UNPROCESSABLE_ENTITY),
     MAPPING_INVALID_STRENGTH(HttpStatus.BAD_REQUEST),
+
+    // --- Calculation engine and attainment ---
+    CALCULATION_ALREADY_RUNNING(HttpStatus.CONFLICT),
+    CALCULATION_INPUT_STALE(HttpStatus.CONFLICT),
+    CALCULATION_POLICY_INVALID(HttpStatus.UNPROCESSABLE_ENTITY),
+    CALCULATION_FAILED(HttpStatus.UNPROCESSABLE_ENTITY),
+    CO_NOT_IN_COURSE(HttpStatus.UNPROCESSABLE_ENTITY),
+    CHOICE_GROUP_INVALID(HttpStatus.UNPROCESSABLE_ENTITY),
+    MAPPING_INCOMPLETE(HttpStatus.UNPROCESSABLE_ENTITY),
 
     // --- Generic ---
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND),

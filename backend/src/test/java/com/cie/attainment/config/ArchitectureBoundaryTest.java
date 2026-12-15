@@ -13,13 +13,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Enforces Member 1 architectural boundaries on compiled classes:
- *
- * <ul>
- *   <li>Controllers depend only on services, never directly on repositories or JDBC.</li>
- *   <li>No Member 2–4 calculation, marks, survey, action-plan or Apache POI classes exist in
- *       Member 1.</li>
- * </ul>
+ * Enforces architectural boundaries on compiled classes.
  */
 class ArchitectureBoundaryTest {
 
@@ -54,7 +48,7 @@ class ArchitectureBoundaryTest {
     }
 
     @Test
-    void phase1DoesNotShipUnapprovedCalculationOrAcademicCoreClasses() {
+    void doesNotShipUnapprovedAcademicCoreClasses() {
         ClassPathScanningCandidateComponentProvider scanner =
                 new ClassPathScanningCandidateComponentProvider(false);
         scanner.addIncludeFilter((metadataReader, factory) -> true);
@@ -62,8 +56,7 @@ class ArchitectureBoundaryTest {
         Set<BeanDefinition> allClasses = scanner.findCandidateComponents("com.cie.attainment");
         assertThat(allClasses)
                 .extracting(BeanDefinition::getBeanClassName)
-                .noneMatch(name -> name.startsWith("com.cie.attainment.calculation.")
-                        || name.startsWith("com.cie.attainment.attainment.")
+                .noneMatch(name -> name.startsWith("com.cie.attainment.attainment.")
                         || name.startsWith("com.cie.attainment.survey.")
                         || name.startsWith("com.cie.attainment.actionplan."));
     }

@@ -19,6 +19,8 @@ public interface CalculationPolicyRepository {
 
     Optional<CalculationPolicyVersion> findById(UUID institutionId, UUID id);
 
+    Optional<CalculationPolicyVersion> findEffectiveApproved(UUID institutionId, LocalDate onDate);
+
     int maxVersionNo(UUID institutionId);
 
     List<UUID> findOverlappingApprovedIds(

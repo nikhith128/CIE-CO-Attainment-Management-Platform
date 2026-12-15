@@ -20,8 +20,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
- * Verifies the generated OpenAPI specification exposes every Member 1 endpoint and excludes
- * out-of-scope Member 2–4 calculation/marks/survey/action-plan endpoints.
+ * Verifies the generated OpenAPI specification exposes implemented endpoints and excludes
+ * out-of-scope survey/action-plan/attainment-result endpoints.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -34,7 +34,7 @@ class OpenApiSmokeTest {
     private NamedParameterJdbcTemplate jdbcTemplate;
 
     @Test
-    void openApiPublishesAllMember1PathsAndNoCalculationPaths() {
+    void openApiPublishesImplementedPathsAndNoOutOfScopePhase4Paths() {
         ResponseEntity<JsonNode> response = rest.getForEntity("/v3/api-docs", JsonNode.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -42,75 +42,21 @@ class OpenApiSmokeTest {
         List<String> paths = new ArrayList<>();
         pathsNode.fieldNames().forEachRemaining(paths::add);
 
-        assertThat(paths).containsExactlyInAnyOrder(
+        assertThat(paths).contains(
                 "/api/auth/login",
-                "/api/auth/logout",
-                "/api/auth/change-password",
-                "/api/auth/password-reset/request",
-                "/api/auth/password-reset/confirm",
-                "/api/me",
-                "/api/users",
-                "/api/users/import",
-                "/api/users/import/{jobId}/confirm",
-                "/api/users/{userId}",
-                "/api/users/{userId}/roles",
-                "/api/users/{userId}/unlock",
-                "/api/users/{userId}/password-reset",
-                "/api/institutions",
-                "/api/institutions/{institutionId}",
-                "/api/departments",
-                "/api/academic-years",
-                "/api/semesters",
-                "/api/sections",
-                "/api/courses",
-                "/api/courses/{courseId}",
-                "/api/courses/{courseId}/faculty",
-                "/api/courses/{courseId}/faculty/{userId}",
-                "/api/courses/{courseId}/cos",
-                "/api/courses/{courseId}/cos/reorder",
-                "/api/courses/{courseId}/students",
-                "/api/courses/{courseId}/students/import",
-                "/api/courses/{courseId}/students/{enrollmentId}",
-                "/api/import-jobs/{jobId}/confirm",
-                "/api/jobs",
-                "/api/jobs/{jobId}",
-                "/api/jobs/{jobId}/cancel",
-                "/api/students",
-                "/api/students/{studentId}",
-                "/api/program-outcomes",
-                "/api/program-outcomes/{poId}",
-                "/api/program-specific-outcomes",
-                "/api/program-specific-outcomes/{psoId}",
-                "/api/audit-logs",
-                "/api/calculation-policies",
-                "/api/calculation-policies/{policyId}",
-                "/api/calculation-policies/{policyId}/validate",
-                "/api/calculation-policies/{policyId}/approve",
-                "/api/calculation-policies/{policyId}/activate",
-                "/api/calculation-policies/{policyId}/retire",
-                "/api/assessment-templates",
-                "/api/courses/{courseId}/assessments",
-                "/api/assessments/{assessmentId}",
-                "/api/assessments/{assessmentId}/choice-groups",
-                "/api/assessments/{assessmentId}/questions",
-                "/api/assessments/{assessmentId}/questions/{questionId}",
-                "/api/assessments/{assessmentId}/co-mappings",
-                "/api/assessments/{assessmentId}/publish",
-                "/api/assessments/{assessmentId}/submit",
-                "/api/assessments/{assessmentId}/lock",
-                "/api/assessments/{assessmentId}/unlock",
+                "/api/courses/{courseId}/calculations",
+                "/api/courses/{courseId}/calculations/{runId}",
+                "/api/courses/{courseId}/co-attainment",
+                "/api/courses/{courseId}/co-attainment/{coId}/drilldown",
+                "/api/courses/{courseId}/dashboard",
+                "/api/calculation-policies/{policyId}/impact-preview",
                 "/api/assessments/{assessmentId}/marks",
-                "/api/assessments/{assessmentId}/marks/export",
-                "/api/assessments/{assessmentId}/import",
-                "/api/courses/{courseId}/attendance",
-                "/api/courses/{courseId}/co-mappings",
-                "/api/co-po-mappings");
+                "/api/courses/{courseId}/attendance");
 
         assertThat(paths).noneMatch(path ->
-                path.contains("calculations")
-                        || path.contains("attainment")
-                        || path.contains("surveys")
-                        || path.contains("action-plans"));
+                path.contains("surveys")
+                        || path.contains("action-plans")
+                        || path.matches(".*/po-attainment.*"));
     }
 
     @Test

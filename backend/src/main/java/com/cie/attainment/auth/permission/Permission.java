@@ -51,6 +51,7 @@ public enum Permission {
     MAPPING_READ("mapping:read:course", RequiredScope.COURSE),
     MAPPING_WRITE("mapping:write:course", RequiredScope.COURSE),
     CALCULATION_RUN("calculation:run:course", RequiredScope.COURSE),
+    CALCULATION_READ("calculation:read:course", RequiredScope.COURSE),
     ATTAINMENT_READ("attainment:read:course", RequiredScope.COURSE),
     ATTAINMENT_READ_DEPARTMENT("attainment:read:department", RequiredScope.DEPARTMENT),
     ACTIONPLAN_SUBMIT("actionplan:submit:course", RequiredScope.COURSE),
