@@ -6,33 +6,39 @@ info:
     PROVISIONAL: the contract is not final until the OpenAPI file is approved.
   version: v1
 servers:
-- url: http://localhost:58797
+- url: http://localhost:51533
   description: Generated server url
 security:
 - bearerAuth: []
 tags:
+- name: Outcomes
+  description: Programme Outcomes (PO) and Programme Specific Outcomes (PSO)
+- name: Users
+  description: "User administration, role grants and account unlock"
+- name: Assessments
+  description: "Assessment templates, assessments, questions and mappings"
+- name: Courses
+  description: Course catalogue setup
+- name: Jobs
+  description: Background import and processing jobs
+- name: Configuration
+  description: Versioned calculation policy configuration
 - name: Audit
   description: Immutable audit trail queries
 - name: Academic setup
   description: "Departments, academic years, semesters and sections"
 - name: Academic setup
   description: "Institutions, departments, academic years, semesters and sections"
-- name: Outcomes
-  description: Programme Outcomes (PO) and Programme Specific Outcomes (PSO)
-- name: Users
-  description: "User administration, role grants and account unlock"
 - name: Courses
   description: "Course catalogue, faculty assignment and outcomes"
-- name: Courses
-  description: Course catalogue setup
-- name: Jobs
-  description: Background import and processing jobs
 - name: Students
   description: Student master records and course roster enrollment
+- name: Marks
+  description: "Assessment marks grid, Excel import/export and attendance"
 - name: Authentication
   description: "Sign-in, sign-out, password flows and the current user"
-- name: Configuration
-  description: Versioned calculation policy configuration
+- name: Jobs
+  description: Asynchronous import/export job tracking and confirmation
 paths:
   /api/users/{userId}/roles:
     put:
@@ -86,6 +92,410 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseListCourseOutcomeResponse"
+  /api/courses/{courseId}/co-mappings:
+    get:
+      tags:
+      - Courses
+      summary: Read the CO-to-PO/PSO mapping matrix for a course
+      operationId: getMatrix
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: includeHistory
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCoPoMappingMatrixResponse"
+    put:
+      tags:
+      - Courses
+      summary: Update the versioned CO-to-PO/PSO mapping matrix for a course
+      operationId: saveMatrix
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveCoPoMappingsRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCoPoMappingMatrixResponse"
+  /api/courses/{courseId}/attendance:
+    get:
+      tags:
+      - Marks
+      summary: Read student attendance counts and derived percentages for a course
+        offering
+      operationId: getAttendance
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: academicYearId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: semesterId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: assessmentId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseAttendanceResponse"
+    put:
+      tags:
+      - Marks
+      summary: Save student attendance counts for a course offering
+      operationId: saveAttendance
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveAttendanceRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseAttendanceResponse"
+  /api/assessments/{assessmentId}:
+    get:
+      tags:
+      - Assessments
+      summary: "Get full assessment structure including groups, questions, and CO\
+        \ mappings"
+      operationId: detail
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseAssessmentDetailResponse"
+    put:
+      tags:
+      - Assessments
+      summary: Update a mutable assessment
+      operationId: update
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAssessmentRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseAssessmentResponse"
+    delete:
+      tags:
+      - Assessments
+      summary: Soft-delete a DRAFT assessment with no marks
+      operationId: delete
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+  /api/assessments/{assessmentId}/questions/{questionId}:
+    put:
+      tags:
+      - Assessments
+      summary: Update a question of an assessment
+      operationId: updateQuestion
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: questionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAssessmentQuestionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseAssessmentQuestionResponse"
+    delete:
+      tags:
+      - Assessments
+      summary: Delete a question that has no recorded marks
+      operationId: deleteQuestion
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: questionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+  /api/assessments/{assessmentId}/marks:
+    get:
+      tags:
+      - Marks
+      summary: Read assessment marks grid with distinct mark states
+      operationId: getMarks
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseMarksGridResponse"
+    put:
+      tags:
+      - Marks
+      summary: Bulk save assessment marks with idempotency and optimistic concurrency
+      operationId: saveAll
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveMarksRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseSaveMarksResponse"
+    patch:
+      tags:
+      - Marks
+      summary: Partially save changed assessment mark cells
+      operationId: patchSome
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveMarksRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseSaveMarksResponse"
+  /api/assessments/{assessmentId}/co-mappings:
+    get:
+      tags:
+      - Assessments
+      summary: Read active question-to-CO mappings and coverage metrics
+      operationId: getCoMappings
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseAssessmentCoMappingsResponse"
+    put:
+      tags:
+      - Assessments
+      summary: Versioned update of question-to-CO mappings
+      operationId: saveCoMappings
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveQuestionCoMappingsRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseAssessmentCoMappingsResponse"
+  /api/assessments/{assessmentId}/choice-groups:
+    get:
+      tags:
+      - Assessments
+      summary: List choice groups of an assessment
+      operationId: listChoiceGroups
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseListChoiceGroupResponse"
+    put:
+      tags:
+      - Assessments
+      summary: Save choice groups for an assessment
+      operationId: saveChoiceGroups
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveChoiceGroupsRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseListChoiceGroupResponse"
   /api/users:
     get:
       tags:
@@ -647,8 +1057,8 @@ paths:
   /api/import-jobs/{jobId}/confirm:
     post:
       tags:
-      - Students
-      summary: Transactionally commit a validated import job
+      - Jobs
+      summary: Transactionally commit a validated roster or marks import job
       operationId: confirm_1
       parameters:
       - name: jobId
@@ -663,7 +1073,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiResponseRosterImportPreview"
+                $ref: "#/components/schemas/ApiResponseObject"
   /api/departments:
     get:
       tags:
@@ -1068,6 +1478,149 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseCourseOutcomeResponse"
+  /api/courses/{courseId}/assessments:
+    get:
+      tags:
+      - Assessments
+      summary: List assessments for a course
+      operationId: listByCourse
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: academicYearId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: semesterId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: sectionId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - LOCKED
+          - ARCHIVED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseAssessmentResponse"
+    post:
+      tags:
+      - Assessments
+      summary: Create an assessment under a course (optionally from template configId)
+      operationId: create_10
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAssessmentRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseAssessmentDetailResponse"
+  /api/co-po-mappings:
+    get:
+      tags:
+      - Courses
+      summary: Read the CO-to-PO/PSO mapping matrix for a course
+      operationId: getMatrix_1
+      parameters:
+      - name: courseId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: includeHistory
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCoPoMappingMatrixResponse"
+    post:
+      tags:
+      - Courses
+      summary: Update the versioned CO-to-PO/PSO mapping matrix for a course
+      operationId: saveMatrix_1
+      parameters:
+      - name: courseId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveCoPoMappingsRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCoPoMappingMatrixResponse"
   /api/calculation-policies:
     get:
       tags:
@@ -1290,12 +1843,246 @@ paths:
       responses:
         "204":
           description: No Content
+  /api/assessments/{assessmentId}/unlock:
+    post:
+      tags:
+      - Assessments
+      summary: Audited unlock of a locked assessment with mandatory reason
+      operationId: unlock_1
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnlockAssessmentRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseAssessmentResponse"
+  /api/assessments/{assessmentId}/submit:
+    post:
+      tags:
+      - Assessments
+      summary: Submit a complete assessment for HOD/reviewer verification
+      operationId: submit
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseAssessmentResponse"
+  /api/assessments/{assessmentId}/questions:
+    get:
+      tags:
+      - Assessments
+      summary: List questions of an assessment
+      operationId: listQuestions
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseListAssessmentQuestionResponse"
+    post:
+      tags:
+      - Assessments
+      summary: Add a question to an assessment
+      operationId: addQuestion
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAssessmentQuestionRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseAssessmentQuestionResponse"
+  /api/assessments/{assessmentId}/publish:
+    post:
+      tags:
+      - Assessments
+      summary: Publish a DRAFT assessment
+      operationId: publish
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseAssessmentResponse"
+  /api/assessments/{assessmentId}/lock:
+    post:
+      tags:
+      - Assessments
+      summary: Lock a complete assessment against further edits
+      operationId: lock
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseAssessmentResponse"
+  /api/assessments/{assessmentId}/import:
+    post:
+      tags:
+      - Marks
+      summary: Upload and preview an assessment marks Excel workbook
+      operationId: previewImport
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sheetName
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseMarksImportPreview"
+  /api/assessment-templates:
+    get:
+      tags:
+      - Assessments
+      summary: List visible assessment templates
+      operationId: list_13
+      parameters:
+      - name: courseId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: assessmentType
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseAssessmentTemplateResponse"
+    post:
+      tags:
+      - Assessments
+      summary: Create a versioned assessment template
+      operationId: create_11
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAssessmentTemplateRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseAssessmentTemplateResponse"
   /api/academic-years:
     get:
       tags:
       - Academic setup
       summary: List academic years
-      operationId: list_13
+      operationId: list_14
       parameters:
       - name: page
         in: query
@@ -1327,7 +2114,7 @@ paths:
       tags:
       - Academic setup
       summary: Create an academic year
-      operationId: create_10
+      operationId: create_12
       requestBody:
         content:
           application/json:
@@ -1365,7 +2152,7 @@ paths:
       tags:
       - Users
       summary: Update user profile fields or status
-      operationId: update
+      operationId: update_1
       parameters:
       - name: userId
         in: path
@@ -1410,7 +2197,7 @@ paths:
       tags:
       - Students
       summary: Update mutable student master attributes
-      operationId: update_1
+      operationId: update_2
       parameters:
       - name: studentId
         in: path
@@ -1436,7 +2223,7 @@ paths:
       tags:
       - Outcomes
       summary: Update a programme specific outcome title or statement
-      operationId: update_2
+      operationId: update_3
       parameters:
       - name: psoId
         in: path
@@ -1462,7 +2249,7 @@ paths:
       tags:
       - Outcomes
       summary: Update a programme outcome title or statement
-      operationId: update_3
+      operationId: update_4
       parameters:
       - name: poId
         in: path
@@ -1538,7 +2325,7 @@ paths:
       tags:
       - Academic setup
       summary: Update institution profile settings
-      operationId: update_4
+      operationId: update_5
       parameters:
       - name: institutionId
         in: path
@@ -1583,7 +2370,7 @@ paths:
       tags:
       - Courses
       summary: Update mutable course attributes
-      operationId: update_5
+      operationId: update_6
       parameters:
       - name: courseId
         in: path
@@ -1686,7 +2473,7 @@ paths:
       tags:
       - Jobs
       summary: List import and processing jobs in the caller's institution
-      operationId: list_14
+      operationId: list_15
       parameters:
       - name: importType
         in: query
@@ -1773,7 +2560,7 @@ paths:
       tags:
       - Audit
       summary: Query audit trail entries within authorized scope
-      operationId: list_15
+      operationId: list_16
       parameters:
       - name: departmentId
         in: query
@@ -1857,6 +2644,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PageResponseAuditLogResponse"
+  /api/assessments/{assessmentId}/marks/export:
+    get:
+      tags:
+      - Marks
+      summary: Export current assessment marks as a formula-safe Excel workbook
+      operationId: exportMarks
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: byte
   /api/courses/{courseId}/faculty/{userId}:
     delete:
       tags:
@@ -2040,6 +2848,674 @@ components:
           type: string
         targetValue:
           type: number
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    MappingEntry:
+      type: object
+      properties:
+        courseOutcomeId:
+          type: string
+          format: uuid
+        programOutcomeId:
+          type: string
+          format: uuid
+        programSpecificOutcomeId:
+          type: string
+          format: uuid
+        strength:
+          type: integer
+          format: int32
+          maximum: 3
+          minimum: 0
+        changeReason:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - courseOutcomeId
+    SaveCoPoMappingsRequest:
+      type: object
+      properties:
+        mappings:
+          type: array
+          items:
+            $ref: "#/components/schemas/MappingEntry"
+      required:
+      - mappings
+    ApiResponseCoPoMappingMatrixResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CoPoMappingMatrixResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    CoPoMappingItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseOutcomeId:
+          type: string
+          format: uuid
+        coCode:
+          type: string
+        programOutcomeId:
+          type: string
+          format: uuid
+        poCode:
+          type: string
+        programSpecificOutcomeId:
+          type: string
+          format: uuid
+        psoCode:
+          type: string
+        strength:
+          type: integer
+          format: int32
+        versionNo:
+          type: integer
+          format: int32
+        supersedesId:
+          type: string
+          format: uuid
+        effectiveFrom:
+          type: string
+          format: date-time
+        supersededAt:
+          type: string
+          format: date-time
+        changeReason:
+          type: string
+    CoPoMappingMatrixResponse:
+      type: object
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        courseOutcomes:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourseOutcomeResponse"
+        programOutcomes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProgramOutcomeItem"
+        programSpecificOutcomes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProgramSpecificOutcomeItem"
+        mappings:
+          type: array
+          items:
+            $ref: "#/components/schemas/CoPoMappingItem"
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/CoPoMappingItem"
+        calculationStale:
+          type: boolean
+    ProgramOutcomeItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        statement:
+          type: string
+    ProgramSpecificOutcomeItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        statement:
+          type: string
+    AttendanceRow:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        classesConducted:
+          type: integer
+          format: int32
+          minimum: 0
+        classesAttended:
+          type: integer
+          format: int32
+          minimum: 0
+        entrySource:
+          type: string
+          enum:
+          - MANUAL
+          - IMPORT
+          - PASTE
+          - SYSTEM
+      required:
+      - studentId
+    SaveAttendanceRequest:
+      type: object
+      properties:
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        assessmentId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceRow"
+      required:
+      - academicYearId
+      - records
+      - semesterId
+    ApiResponseAttendanceResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/AttendanceResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    AttendanceItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        usn:
+          type: string
+        fullName:
+          type: string
+        classesConducted:
+          type: integer
+          format: int32
+        classesAttended:
+          type: integer
+          format: int32
+        attendancePercent:
+          type: number
+        entrySource:
+          type: string
+          enum:
+          - MANUAL
+          - IMPORT
+          - PASTE
+          - SYSTEM
+        updatedAt:
+          type: string
+          format: date-time
+    AttendanceResponse:
+      type: object
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        assessmentId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceItem"
+        calculationStale:
+          type: boolean
+    JsonNode:
+      type: object
+    UpdateAssessmentRequest:
+      type: object
+      properties:
+        sectionId:
+          type: string
+          format: uuid
+        parentAssessmentId:
+          type: string
+          format: uuid
+        assessmentType:
+          type: string
+          maxLength: 50
+          minLength: 0
+        assessmentCategory:
+          type: string
+          enum:
+          - FORMATIVE
+          - SUMMATIVE
+        assessmentName:
+          type: string
+          maxLength: 150
+          minLength: 0
+        componentLabel:
+          type: string
+          maxLength: 50
+          minLength: 0
+        assessmentDate:
+          type: string
+          format: date
+        maxMarks:
+          type: number
+          minimum: 0.01
+        weightage:
+          type: number
+        choiceRule:
+          $ref: "#/components/schemas/JsonNode"
+      required:
+      - assessmentCategory
+      - maxMarks
+    ApiResponseAssessmentResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/AssessmentResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    AssessmentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        departmentId:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        sectionId:
+          type: string
+          format: uuid
+        configId:
+          type: string
+          format: uuid
+        parentAssessmentId:
+          type: string
+          format: uuid
+        assessmentType:
+          type: string
+        assessmentCategory:
+          type: string
+          enum:
+          - FORMATIVE
+          - SUMMATIVE
+        assessmentName:
+          type: string
+        componentLabel:
+          type: string
+        assessmentDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - LOCKED
+          - ARCHIVED
+        maxMarks:
+          type: number
+        weightage:
+          type: number
+        choiceRule:
+          $ref: "#/components/schemas/JsonNode"
+        lockedAt:
+          type: string
+          format: date-time
+        publishedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    UpdateAssessmentQuestionRequest:
+      type: object
+      properties:
+        choiceGroupId:
+          type: string
+          format: uuid
+        optionKey:
+          type: string
+          maxLength: 30
+          minLength: 0
+        sequenceNo:
+          type: integer
+          format: int32
+          minimum: 1
+        questionLabel:
+          type: string
+          maxLength: 30
+          minLength: 0
+        mainQuestionNo:
+          type: integer
+          format: int32
+        subLabel:
+          type: string
+          maxLength: 20
+          minLength: 0
+        questionText:
+          type: string
+        maxMarks:
+          type: number
+          minimum: 0.01
+      required:
+      - maxMarks
+    ApiResponseAssessmentQuestionResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/AssessmentQuestionResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    AssessmentQuestionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        assessmentId:
+          type: string
+          format: uuid
+        choiceGroupId:
+          type: string
+          format: uuid
+        optionKey:
+          type: string
+        sequenceNo:
+          type: integer
+          format: int32
+        questionLabel:
+          type: string
+        mainQuestionNo:
+          type: integer
+          format: int32
+        subLabel:
+          type: string
+        questionText:
+          type: string
+        maxMarks:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    MarkEntry:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        questionId:
+          type: string
+          format: uuid
+        obtainedMarks:
+          type: number
+        status:
+          type: string
+          enum:
+          - NOT_ENTERED
+          - ENTERED
+          - ABSENT
+          - WITHHELD
+          - EXEMPT
+        entrySource:
+          type: string
+          enum:
+          - MANUAL
+          - IMPORT
+          - PASTE
+          - SYSTEM
+        remarks:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - questionId
+      - studentId
+    SaveMarksRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+        marks:
+          type: array
+          items:
+            $ref: "#/components/schemas/MarkEntry"
+      required:
+      - marks
+    ApiResponseSaveMarksResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SaveMarksResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    SaveMarksResponse:
+      type: object
+      properties:
+        assessmentId:
+          type: string
+          format: uuid
+        saved:
+          type: integer
+          format: int32
+        version:
+          type: integer
+          format: int64
+        calculationStale:
+          type: boolean
+    MappingItem:
+      type: object
+      properties:
+        questionId:
+          type: string
+          format: uuid
+        courseOutcomeId:
+          type: string
+          format: uuid
+        mappingWeight:
+          type: number
+          minimum: 0.001
+        changeReason:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - courseOutcomeId
+      - mappingWeight
+      - questionId
+    SaveQuestionCoMappingsRequest:
+      type: object
+      properties:
+        mappings:
+          type: array
+          items:
+            $ref: "#/components/schemas/MappingItem"
+      required:
+      - mappings
+    ApiResponseAssessmentCoMappingsResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/AssessmentCoMappingsResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    AssessmentCoMappingsResponse:
+      type: object
+      properties:
+        assessmentId:
+          type: string
+          format: uuid
+        mappings:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuestionCoMappingResponse"
+        coverage:
+          $ref: "#/components/schemas/CoMappingCoverage"
+        calculationStale:
+          type: boolean
+    CoMappingCoverage:
+      type: object
+      properties:
+        mappedQuestionCount:
+          type: integer
+          format: int32
+        totalQuestionCount:
+          type: integer
+          format: int32
+        unmappedQuestionLabels:
+          type: array
+          items:
+            type: string
+        coMaxMarks:
+          type: object
+          additionalProperties:
+            type: number
+    QuestionCoMappingResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        questionId:
+          type: string
+          format: uuid
+        questionLabel:
+          type: string
+        courseOutcomeId:
+          type: string
+          format: uuid
+        coCode:
+          type: string
+        mappingWeight:
+          type: number
+        versionNo:
+          type: integer
+          format: int32
+        supersedesId:
+          type: string
+          format: uuid
+        effectiveFrom:
+          type: string
+          format: date-time
+        changeReason:
+          type: string
+    GroupItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        groupNo:
+          type: integer
+          format: int32
+          minimum: 1
+        groupName:
+          type: string
+          maxLength: 100
+          minLength: 0
+        selectionRule:
+          type: string
+          enum:
+          - BEST_OF
+          - MANDATORY
+          - ALL
+          - CUSTOM
+        pickCount:
+          type: integer
+          format: int32
+        ruleDefinition:
+          $ref: "#/components/schemas/JsonNode"
+        instructions:
+          type: string
+      required:
+      - selectionRule
+    SaveChoiceGroupsRequest:
+      type: object
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/GroupItem"
+      required:
+      - groups
+    ApiResponseListChoiceGroupResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChoiceGroupResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    ChoiceGroupResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        assessmentId:
+          type: string
+          format: uuid
+        groupNo:
+          type: integer
+          format: int32
+        groupName:
+          type: string
+        selectionRule:
+          type: string
+          enum:
+          - BEST_OF
+          - MANDATORY
+          - ALL
+          - CUSTOM
+        pickCount:
+          type: integer
+          format: int32
+        ruleDefinition:
+          $ref: "#/components/schemas/JsonNode"
+        instructions:
+          type: string
         createdAt:
           type: string
           format: date-time
@@ -2540,8 +4016,6 @@ components:
         completedAt:
           type: string
           format: date-time
-    JsonNode:
-      type: object
     CreateInstitutionRequest:
       type: object
       properties:
@@ -2582,6 +4056,13 @@ components:
         updatedAt:
           type: string
           format: date-time
+    ApiResponseObject:
+      type: object
+      properties:
+        data:
+          type: object
+        meta:
+          $ref: "#/components/schemas/Meta"
     CreateDepartmentRequest:
       type: object
       properties:
@@ -2850,6 +4331,79 @@ components:
           $ref: "#/components/schemas/CourseOutcomeResponse"
         meta:
           $ref: "#/components/schemas/Meta"
+    CreateAssessmentRequest:
+      type: object
+      properties:
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        sectionId:
+          type: string
+          format: uuid
+        configId:
+          type: string
+          format: uuid
+        parentAssessmentId:
+          type: string
+          format: uuid
+        assessmentType:
+          type: string
+          maxLength: 50
+          minLength: 0
+        assessmentCategory:
+          type: string
+          enum:
+          - FORMATIVE
+          - SUMMATIVE
+        assessmentName:
+          type: string
+          maxLength: 150
+          minLength: 0
+        componentLabel:
+          type: string
+          maxLength: 50
+          minLength: 0
+        assessmentDate:
+          type: string
+          format: date
+        maxMarks:
+          type: number
+        weightage:
+          type: number
+        choiceRule:
+          $ref: "#/components/schemas/JsonNode"
+      required:
+      - academicYearId
+      - semesterId
+    ApiResponseAssessmentDetailResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/AssessmentDetailResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    AssessmentDetailResponse:
+      type: object
+      properties:
+        assessment:
+          $ref: "#/components/schemas/AssessmentResponse"
+        choiceGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChoiceGroupResponse"
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssessmentQuestionResponse"
+        coMappings:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuestionCoMappingResponse"
+        coverage:
+          $ref: "#/components/schemas/CoMappingCoverage"
     CreateCalculationPolicyRequest:
       type: object
       properties:
@@ -3208,6 +4762,180 @@ components:
           type: string
           maxLength: 200
           minLength: 12
+    UnlockAssessmentRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 0
+    CreateAssessmentQuestionRequest:
+      type: object
+      properties:
+        choiceGroupId:
+          type: string
+          format: uuid
+        optionKey:
+          type: string
+          maxLength: 30
+          minLength: 0
+        sequenceNo:
+          type: integer
+          format: int32
+          minimum: 1
+        questionLabel:
+          type: string
+          maxLength: 30
+          minLength: 0
+        mainQuestionNo:
+          type: integer
+          format: int32
+        subLabel:
+          type: string
+          maxLength: 20
+          minLength: 0
+        questionText:
+          type: string
+        maxMarks:
+          type: number
+          minimum: 0.01
+      required:
+      - maxMarks
+    ApiResponseMarksImportPreview:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/MarksImportPreview"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    MarksImportPreview:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        assessmentId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - PENDING
+          - VALIDATING
+          - PREVIEW
+          - CONFIRMED
+          - PROCESSING
+          - COMPLETED
+          - FAILED
+          - CANCELLED
+        sheetName:
+          type: string
+        totalRows:
+          type: integer
+          format: int32
+        readyRows:
+          type: integer
+          format: int32
+        recognizedQuestionColumns:
+          type: integer
+          format: int32
+        recognizedCells:
+          type: integer
+          format: int32
+        warningRows:
+          type: integer
+          format: int32
+        failedRows:
+          type: integer
+          format: int32
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/RosterImportIssue"
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/RosterImportIssue"
+    CreateAssessmentTemplateRequest:
+      type: object
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        configName:
+          type: string
+          maxLength: 120
+          minLength: 0
+        assessmentType:
+          type: string
+          maxLength: 50
+          minLength: 0
+        assessmentCategory:
+          type: string
+          enum:
+          - FORMATIVE
+          - SUMMATIVE
+        maxMarks:
+          type: number
+          minimum: 0.01
+        weightage:
+          type: number
+        structure:
+          $ref: "#/components/schemas/JsonNode"
+        effectiveFrom:
+          type: string
+          format: date
+      required:
+      - maxMarks
+    ApiResponseAssessmentTemplateResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/AssessmentTemplateResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    AssessmentTemplateResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        institutionId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        configName:
+          type: string
+        assessmentType:
+          type: string
+        assessmentCategory:
+          type: string
+          enum:
+          - FORMATIVE
+          - SUMMATIVE
+        versionNo:
+          type: integer
+          format: int32
+        maxMarks:
+          type: number
+        weightage:
+          type: number
+        structure:
+          $ref: "#/components/schemas/JsonNode"
+        effectiveFrom:
+          type: string
+          format: date
+        supersededAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
     CreateAcademicYearRequest:
       type: object
       properties:
@@ -3697,6 +5425,17 @@ components:
           $ref: "#/components/schemas/PageMeta"
         meta:
           $ref: "#/components/schemas/Meta"
+    PageResponseAssessmentResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssessmentResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
     PageResponseCalculationPolicyResponse:
       type: object
       properties:
@@ -3765,6 +5504,110 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AuditLogResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    ApiResponseListAssessmentQuestionResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssessmentQuestionResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    ApiResponseMarksGridResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/MarksGridResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    EnrolledStudentHeader:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        usn:
+          type: string
+        fullName:
+          type: string
+    MarkCellItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        questionId:
+          type: string
+          format: uuid
+        obtainedMarks:
+          type: number
+        maxMarks:
+          type: number
+        status:
+          type: string
+          enum:
+          - NOT_ENTERED
+          - ENTERED
+          - ABSENT
+          - WITHHELD
+          - EXEMPT
+        entrySource:
+          type: string
+          enum:
+          - MANUAL
+          - IMPORT
+          - PASTE
+          - SYSTEM
+        remarks:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    MarksGridResponse:
+      type: object
+      properties:
+        assessmentId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        assessmentStatus:
+          type: string
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - LOCKED
+          - ARCHIVED
+        version:
+          type: integer
+          format: int64
+        students:
+          type: array
+          items:
+            $ref: "#/components/schemas/EnrolledStudentHeader"
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssessmentQuestionResponse"
+        marks:
+          type: array
+          items:
+            $ref: "#/components/schemas/MarkCellItem"
+    PageResponseAssessmentTemplateResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssessmentTemplateResponse"
         page:
           $ref: "#/components/schemas/PageMeta"
         meta:

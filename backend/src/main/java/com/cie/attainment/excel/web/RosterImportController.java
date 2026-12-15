@@ -63,13 +63,4 @@ public class RosterImportController {
                 bytes);
         return ApiResponse.of(preview);
     }
-
-    @PostMapping(
-            path = "/api/import-jobs/{jobId}/confirm",
-            produces = MediaType.APPLICATION_JSON_VALUE)
-    @PreAuthorize("hasAuthority('roster:write:course')")
-    @Operation(summary = "Transactionally commit a validated import job")
-    public ApiResponse<RosterImportPreview> confirm(@PathVariable UUID jobId) {
-        return ApiResponse.of(rosterImport.confirmImport(jobId));
-    }
 }

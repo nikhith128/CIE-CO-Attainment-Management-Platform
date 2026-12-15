@@ -64,6 +64,8 @@ app:
     # Mutating requests matching these Ant patterns must send an Idempotency-Key.
     required-paths:
       - /api/courses/*/students/import
+      - /api/assessments/*/import
+      - /api/assessments/*/marks
       - /api/users/import
   auth:
     jwt:
