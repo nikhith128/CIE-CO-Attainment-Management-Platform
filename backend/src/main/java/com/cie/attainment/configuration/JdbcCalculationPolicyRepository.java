@@ -107,6 +107,22 @@ public class JdbcCalculationPolicyRepository implements CalculationPolicyReposit
     }
 
     @Override
+    public Optional<CalculationPolicyVersion> findEffectiveApproved(
+            UUID institutionId, LocalDate onDate) {
+        List<CalculationPolicyVersion> rows = jdbc.query(
+                "SELECT " + COLUMNS + FROM
+                        + " AND status = 'APPROVED'"
+                        + " AND effective_from <= CAST(:onDate AS date)"
+                        + " AND (effective_to IS NULL OR effective_to > CAST(:onDate AS date))"
+                        + " ORDER BY effective_from DESC, version_no DESC"
+                        + " LIMIT 1",
+                new MapSqlParameterSource("institutionId", institutionId)
+                        .addValue("onDate", onDate),
+                rowMapper);
+        return rows.stream().findFirst();
+    }
+
+    @Override
     public int maxVersionNo(UUID institutionId) {
         Integer max = jdbc.queryForObject(
                 "SELECT coalesce(max(version_no), 0) FROM calculation_policy_versions"
