@@ -12,6 +12,10 @@ public class ConflictException extends ApiException {
         super(ErrorCode.CONFLICT, message);
     }
 
+    public ConflictException(ErrorCode errorCode, String message) {
+        super(errorCode, message);
+    }
+
     public ConflictException(String message, List<ApiErrorDetail> details) {
         super(ErrorCode.CONFLICT, message, details);
     }

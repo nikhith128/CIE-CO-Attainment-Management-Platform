@@ -54,7 +54,7 @@ class ArchitectureBoundaryTest {
     }
 
     @Test
-    void member1DoesNotShipAttainmentCalculationOrPoiClasses() {
+    void phase1DoesNotShipUnapprovedCalculationOrAcademicCoreClasses() {
         ClassPathScanningCandidateComponentProvider scanner =
                 new ClassPathScanningCandidateComponentProvider(false);
         scanner.addIncludeFilter((metadataReader, factory) -> true);
@@ -66,7 +66,6 @@ class ArchitectureBoundaryTest {
                         || name.startsWith("com.cie.attainment.attainment.")
                         || name.startsWith("com.cie.attainment.marks.")
                         || name.startsWith("com.cie.attainment.survey.")
-                        || name.startsWith("com.cie.attainment.actionplan.")
-                        || name.startsWith("com.cie.attainment.excel."));
+                        || name.startsWith("com.cie.attainment.actionplan."));
     }
 }

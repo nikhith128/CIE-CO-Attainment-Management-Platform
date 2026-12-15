@@ -41,6 +41,10 @@ public enum ErrorCode {
     IDEMPOTENCY_KEY_REQUIRED(HttpStatus.BAD_REQUEST),
     IDEMPOTENCY_KEY_REUSED(HttpStatus.CONFLICT),
 
+    // --- Roster and students ---
+    ROSTER_DUPLICATE_USN(HttpStatus.CONFLICT),
+    ROSTER_UNKNOWN_STUDENT(HttpStatus.BAD_REQUEST),
+
     // --- Generic ---
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND),
     CONFLICT(HttpStatus.CONFLICT),

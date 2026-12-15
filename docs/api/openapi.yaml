@@ -1,0 +1,3787 @@
+openapi: 3.1.0
+info:
+  title: CIE & CO Attainment Management Platform API
+  description: |
+    Foundation and security APIs owned by Member 1.
+    PROVISIONAL: the contract is not final until the OpenAPI file is approved.
+  version: v1
+servers:
+- url: http://localhost:58797
+  description: Generated server url
+security:
+- bearerAuth: []
+tags:
+- name: Audit
+  description: Immutable audit trail queries
+- name: Academic setup
+  description: "Departments, academic years, semesters and sections"
+- name: Academic setup
+  description: "Institutions, departments, academic years, semesters and sections"
+- name: Outcomes
+  description: Programme Outcomes (PO) and Programme Specific Outcomes (PSO)
+- name: Users
+  description: "User administration, role grants and account unlock"
+- name: Courses
+  description: "Course catalogue, faculty assignment and outcomes"
+- name: Courses
+  description: Course catalogue setup
+- name: Jobs
+  description: Background import and processing jobs
+- name: Students
+  description: Student master records and course roster enrollment
+- name: Authentication
+  description: "Sign-in, sign-out, password flows and the current user"
+- name: Configuration
+  description: Versioned calculation policy configuration
+paths:
+  /api/users/{userId}/roles:
+    put:
+      tags:
+      - Users
+      summary: Replace active role and scope grants for a user
+      operationId: replaceRoles
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplaceUserRolesRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseListRoleGrantView"
+  /api/courses/{courseId}/cos/reorder:
+    put:
+      tags:
+      - Courses
+      summary: Reorder and optionally recode course outcomes
+      operationId: reorder
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderCourseOutcomesRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseListCourseOutcomeResponse"
+  /api/users:
+    get:
+      tags:
+      - Users
+      summary: List users in the caller's institution
+      operationId: list
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: role
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - SYSTEM_ADMIN
+          - HOD_REVIEWER
+          - COURSE_FACULTY
+          - STUDENT
+      - name: departmentId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+          - LOCKED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseUserResponse"
+    post:
+      tags:
+      - Users
+      summary: Create a user and optional initial role grants
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseUserResponse"
+  /api/users/{userId}/unlock:
+    post:
+      tags:
+      - Users
+      summary: Unlock a locked user account
+      operationId: unlock
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnlockUserRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseUserResponse"
+  /api/users/{userId}/password-reset:
+    post:
+      tags:
+      - Users
+      summary: Trigger a password reset for a user without exposing credentials
+      operationId: triggerPasswordReset
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseMapStringObject"
+  /api/users/import:
+    post:
+      tags:
+      - Users
+      summary: Upload and preview a bulk user Excel workbook
+      operationId: preview
+      parameters:
+      - name: sheetName
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseRosterImportPreview"
+  /api/users/import/{jobId}/confirm:
+    post:
+      tags:
+      - Users
+      summary: Transactionally commit a validated user import job
+      operationId: confirm
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseRosterImportPreview"
+  /api/students:
+    get:
+      tags:
+      - Students
+      summary: Search and list students in the caller's institution
+      operationId: list_1
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: departmentId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+          - DETAINED
+          - GRADUATED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseStudentResponse"
+    post:
+      tags:
+      - Students
+      summary: Create a student record keyed by normalized USN
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStudentRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseStudentResponse"
+  /api/semesters:
+    get:
+      tags:
+      - Academic setup
+      summary: "List semesters, optionally filtered by academic year"
+      operationId: list_2
+      parameters:
+      - name: academicYearId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseSemesterResponse"
+    post:
+      tags:
+      - Academic setup
+      summary: Create a semester inside an academic year
+      operationId: create_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSemesterRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseSemesterResponse"
+  /api/sections:
+    get:
+      tags:
+      - Academic setup
+      summary: "List sections with optional department, year and semester filters"
+      operationId: list_3
+      parameters:
+      - name: departmentId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: academicYearId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: semesterId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseSectionResponse"
+    post:
+      tags:
+      - Academic setup
+      summary: Create a section
+      operationId: create_3
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSectionRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseSectionResponse"
+  /api/program-specific-outcomes:
+    get:
+      tags:
+      - Outcomes
+      summary: "List programme specific outcomes, optionally filtered by department"
+      operationId: list_4
+      parameters:
+      - name: departmentId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseProgramSpecificOutcomeResponse"
+    post:
+      tags:
+      - Outcomes
+      summary: Create a programme specific outcome for a department
+      operationId: create_4
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProgramSpecificOutcomeRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseProgramSpecificOutcomeResponse"
+  /api/program-outcomes:
+    get:
+      tags:
+      - Outcomes
+      summary: List programme outcomes for the caller's institution
+      operationId: list_5
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseProgramOutcomeResponse"
+    post:
+      tags:
+      - Outcomes
+      summary: Create a programme outcome
+      operationId: create_5
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProgramOutcomeRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseProgramOutcomeResponse"
+  /api/jobs/{jobId}/cancel:
+    post:
+      tags:
+      - Jobs
+      summary: Cancel a queued or preview import job
+      operationId: cancel
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseJobResponse"
+  /api/institutions:
+    get:
+      tags:
+      - Academic setup
+      summary: Get the caller's institution
+      operationId: list_6
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseInstitutionResponse"
+    post:
+      tags:
+      - Academic setup
+      summary: Create an institution and seed defaults
+      operationId: create_6
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInstitutionRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseInstitutionResponse"
+  /api/import-jobs/{jobId}/confirm:
+    post:
+      tags:
+      - Students
+      summary: Transactionally commit a validated import job
+      operationId: confirm_1
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseRosterImportPreview"
+  /api/departments:
+    get:
+      tags:
+      - Academic setup
+      summary: List departments of the caller's institution
+      operationId: list_7
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseDepartmentResponse"
+    post:
+      tags:
+      - Academic setup
+      summary: Create a department
+      operationId: create_7
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDepartmentRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseDepartmentResponse"
+  /api/courses:
+    get:
+      tags:
+      - Courses
+      summary: "List courses, optionally filtered by department"
+      operationId: list_8
+      parameters:
+      - name: departmentId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseCourseResponse"
+    post:
+      tags:
+      - Courses
+      summary: Create a course-catalogue entry
+      operationId: create_8
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCourseRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCourseResponse"
+  /api/courses/{courseId}/students:
+    get:
+      tags:
+      - Students
+      summary: List enrolled students for a course
+      operationId: list_9
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: academicYearId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: semesterId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: sectionId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - DROPPED
+          - COMPLETED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseCourseEnrollmentResponse"
+    post:
+      tags:
+      - Students
+      summary: Enroll an active student in a course offering
+      operationId: enroll
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnrollStudentRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCourseEnrollmentResponse"
+  /api/courses/{courseId}/students/import:
+    post:
+      tags:
+      - Students
+      summary: Upload and preview a course roster Excel workbook
+      operationId: preview_1
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: academicYearId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: semesterId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sectionId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: sheetName
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseRosterImportPreview"
+  /api/courses/{courseId}/faculty:
+    get:
+      tags:
+      - Courses
+      summary: List faculty assigned to a course
+      operationId: list_10
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: academicYearId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: semesterId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: sectionId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseCourseFacultyResponse"
+    post:
+      tags:
+      - Courses
+      summary: Assign a faculty user to a course offering
+      operationId: assign
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignCourseFacultyRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCourseFacultyResponse"
+  /api/courses/{courseId}/cos:
+    get:
+      tags:
+      - Courses
+      summary: List course outcomes ordered by CO number
+      operationId: list_11
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseCourseOutcomeResponse"
+    post:
+      tags:
+      - Courses
+      summary: Add a course outcome to a course
+      operationId: create_9
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCourseOutcomeRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCourseOutcomeResponse"
+  /api/calculation-policies:
+    get:
+      tags:
+      - Configuration
+      summary: List calculation policy versions
+      operationId: list_12
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - DRAFT
+          - APPROVED
+          - RETIRED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseCalculationPolicyResponse"
+    post:
+      tags:
+      - Configuration
+      summary: Create a new DRAFT calculation policy version
+      operationId: createDraft
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCalculationPolicyRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCalculationPolicyResponse"
+  /api/calculation-policies/{policyId}/validate:
+    post:
+      tags:
+      - Configuration
+      summary: Validate policy parameters and effective-date overlap without mutating
+      operationId: validate
+      parameters:
+      - name: policyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponsePolicyValidationResponse"
+  /api/calculation-policies/{policyId}/retire:
+    post:
+      tags:
+      - Configuration
+      summary: "Retire an APPROVED policy version, optionally closing effectiveTo"
+      operationId: retire
+      parameters:
+      - name: policyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RetireCalculationPolicyRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCalculationPolicyResponse"
+  /api/calculation-policies/{policyId}/approve:
+    post:
+      tags:
+      - Configuration
+      summary: Approve and activate a DRAFT policy version (freezes parameters)
+      operationId: approve
+      parameters:
+      - name: policyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCalculationPolicyResponse"
+  /api/calculation-policies/{policyId}/activate:
+    post:
+      tags:
+      - Configuration
+      summary: Approve and activate a DRAFT policy version (freezes parameters)
+      operationId: approve_1
+      parameters:
+      - name: policyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCalculationPolicyResponse"
+  /api/auth/password-reset/request:
+    post:
+      tags:
+      - Authentication
+      summary: Request a password reset token
+      operationId: requestPasswordReset
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequest"
+        required: true
+      responses:
+        "202":
+          description: Accepted
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseMapStringObject"
+  /api/auth/password-reset/confirm:
+    post:
+      tags:
+      - Authentication
+      summary: Complete a password reset using a token
+      operationId: confirmPasswordReset
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetConfirmRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/auth/logout:
+    post:
+      tags:
+      - Authentication
+      summary: Revoke the presented access token
+      operationId: logout
+      responses:
+        "204":
+          description: No Content
+  /api/auth/login:
+    post:
+      tags:
+      - Authentication
+      summary: Sign in with an email address and password
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseLoginResponse"
+  /api/auth/change-password:
+    post:
+      tags:
+      - Authentication
+      summary: Change the authenticated caller's password
+      operationId: changePassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/academic-years:
+    get:
+      tags:
+      - Academic setup
+      summary: List academic years
+      operationId: list_13
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseAcademicYearResponse"
+    post:
+      tags:
+      - Academic setup
+      summary: Create an academic year
+      operationId: create_10
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAcademicYearRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseAcademicYearResponse"
+  /api/users/{userId}:
+    get:
+      tags:
+      - Users
+      summary: Get user details and active role grants
+      operationId: get
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseUserResponse"
+    patch:
+      tags:
+      - Users
+      summary: Update user profile fields or status
+      operationId: update
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseUserResponse"
+  /api/students/{studentId}:
+    get:
+      tags:
+      - Students
+      summary: Get student master details
+      operationId: get_1
+      parameters:
+      - name: studentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseStudentResponse"
+    patch:
+      tags:
+      - Students
+      summary: Update mutable student master attributes
+      operationId: update_1
+      parameters:
+      - name: studentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStudentRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseStudentResponse"
+  /api/program-specific-outcomes/{psoId}:
+    patch:
+      tags:
+      - Outcomes
+      summary: Update a programme specific outcome title or statement
+      operationId: update_2
+      parameters:
+      - name: psoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProgramSpecificOutcomeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseProgramSpecificOutcomeResponse"
+  /api/program-outcomes/{poId}:
+    patch:
+      tags:
+      - Outcomes
+      summary: Update a programme outcome title or statement
+      operationId: update_3
+      parameters:
+      - name: poId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProgramOutcomeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseProgramOutcomeResponse"
+  /api/me:
+    get:
+      tags:
+      - Authentication
+      summary: "Current user, role grants and scopes"
+      operationId: me
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseMeResponse"
+    patch:
+      tags:
+      - Authentication
+      summary: Update the authenticated caller's profile name or phone
+      operationId: updateProfile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseMeResponse"
+  /api/institutions/{institutionId}:
+    get:
+      tags:
+      - Academic setup
+      summary: Get institution details
+      operationId: get_2
+      parameters:
+      - name: institutionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseInstitutionResponse"
+    patch:
+      tags:
+      - Academic setup
+      summary: Update institution profile settings
+      operationId: update_4
+      parameters:
+      - name: institutionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateInstitutionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseInstitutionResponse"
+  /api/courses/{courseId}:
+    get:
+      tags:
+      - Courses
+      summary: Get course details
+      operationId: get_3
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCourseResponse"
+    patch:
+      tags:
+      - Courses
+      summary: Update mutable course attributes
+      operationId: update_5
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCourseRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCourseResponse"
+  /api/courses/{courseId}/students/{enrollmentId}:
+    patch:
+      tags:
+      - Students
+      summary: Update a student's course enrollment status without deleting history
+      operationId: updateStatus
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: enrollmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEnrollmentStatusRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCourseEnrollmentResponse"
+  /api/calculation-policies/{policyId}:
+    get:
+      tags:
+      - Configuration
+      summary: Get a calculation policy version
+      operationId: get_4
+      parameters:
+      - name: policyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCalculationPolicyResponse"
+    patch:
+      tags:
+      - Configuration
+      summary: Update an existing DRAFT calculation policy version
+      operationId: updateDraft
+      parameters:
+      - name: policyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCalculationPolicyRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCalculationPolicyResponse"
+  /api/jobs:
+    get:
+      tags:
+      - Jobs
+      summary: List import and processing jobs in the caller's institution
+      operationId: list_14
+      parameters:
+      - name: importType
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ROSTER
+          - CIE_MARKS
+          - WORKBOOK
+          - CO_MAPPING
+          - CO_PO_MAPPING
+          - SURVEY
+          - ATTENDANCE
+          - OTHER
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - VALIDATING
+          - PREVIEW
+          - CONFIRMED
+          - PROCESSING
+          - COMPLETED
+          - FAILED
+          - CANCELLED
+      - name: courseId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseJobResponse"
+  /api/jobs/{jobId}:
+    get:
+      tags:
+      - Jobs
+      summary: Get job status and summary
+      operationId: get_5
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseJobResponse"
+  /api/audit-logs:
+    get:
+      tags:
+      - Audit
+      summary: Query audit trail entries within authorized scope
+      operationId: list_15
+      parameters:
+      - name: departmentId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: entityName
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: entityId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: actionType
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - INSERT
+          - UPDATE
+          - DELETE
+          - SOFT_DELETE
+          - LOGIN
+          - LOGOUT
+          - IMPORT
+          - PUBLISH
+          - LOCK
+          - UNLOCK
+          - APPROVE
+          - EXPORT
+          - MARKS_UPDATED
+          - POLICY_ACTIVATED
+          - OTHER
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseAuditLogResponse"
+  /api/courses/{courseId}/faculty/{userId}:
+    delete:
+      tags:
+      - Courses
+      summary: Remove faculty assignment(s) from a course
+      operationId: unassign
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: academicYearId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: semesterId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: sectionId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: reason
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+components:
+  schemas:
+    ReplaceUserRolesRequest:
+      type: object
+      properties:
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleGrantRequest"
+      required:
+      - roles
+    RoleGrantRequest:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+          - SYSTEM_ADMIN
+          - HOD_REVIEWER
+          - COURSE_FACULTY
+          - STUDENT
+        scopeType:
+          type: string
+          enum:
+          - GLOBAL
+          - DEPARTMENT
+          - COURSE
+          - SECTION
+        departmentId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        sectionId:
+          type: string
+          format: uuid
+      required:
+      - role
+      - scopeType
+    ApiResponseListRoleGrantView:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleGrantView"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    Meta:
+      type: object
+      properties:
+        correlationId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+    RoleGrantView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+        scopeType:
+          type: string
+          enum:
+          - GLOBAL
+          - DEPARTMENT
+          - COURSE
+          - SECTION
+        departmentId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        sectionId:
+          type: string
+          format: uuid
+        assignedAt:
+          type: string
+          format: date-time
+    Item:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        coNumber:
+          type: integer
+          format: int32
+          maximum: 20
+          minimum: 1
+        coCode:
+          type: string
+          maxLength: 20
+          minLength: 0
+          pattern: "^[A-Za-z0-9._-]+$"
+      required:
+      - coNumber
+      - id
+    ReorderCourseOutcomesRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Item"
+          minItems: 1
+    ApiResponseListCourseOutcomeResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourseOutcomeResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    CourseOutcomeResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        coNumber:
+          type: integer
+          format: int32
+        coCode:
+          type: string
+        statement:
+          type: string
+        targetValue:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateUserRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          maxLength: 200
+          minLength: 0
+        email:
+          type: string
+          maxLength: 254
+          minLength: 0
+        departmentId:
+          type: string
+          format: uuid
+        phone:
+          type: string
+          maxLength: 30
+          minLength: 0
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+          - LOCKED
+        password:
+          type: string
+          maxLength: 200
+          minLength: 12
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleGrantRequest"
+    ApiResponseUserResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/UserResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        institutionId:
+          type: string
+          format: uuid
+        departmentId:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+          - LOCKED
+        mfaEnabled:
+          type: boolean
+        lastLoginAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleGrantView"
+    UnlockUserRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 0
+    ApiResponseMapStringObject:
+      type: object
+      properties:
+        data:
+          type: object
+          additionalProperties:
+            type: object
+        meta:
+          $ref: "#/components/schemas/Meta"
+    ApiResponseRosterImportPreview:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/RosterImportPreview"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    RosterImportIssue:
+      type: object
+      properties:
+        row:
+          type: integer
+          format: int32
+        column:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+    RosterImportPreview:
+      type: object
+      properties:
+        importJobId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - PENDING
+          - VALIDATING
+          - PREVIEW
+          - CONFIRMED
+          - PROCESSING
+          - COMPLETED
+          - FAILED
+          - CANCELLED
+        sheetName:
+          type: string
+        totalRows:
+          type: integer
+          format: int32
+        readyRows:
+          type: integer
+          format: int32
+        warningRows:
+          type: integer
+          format: int32
+        failedRows:
+          type: integer
+          format: int32
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/RosterImportIssue"
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/RosterImportIssue"
+    CreateStudentRequest:
+      type: object
+      properties:
+        departmentId:
+          type: string
+          format: uuid
+        usn:
+          type: string
+          maxLength: 40
+          minLength: 0
+        fullName:
+          type: string
+          maxLength: 200
+          minLength: 0
+        email:
+          type: string
+          maxLength: 254
+          minLength: 0
+        admissionYear:
+          type: integer
+          format: int32
+          maximum: 2100
+          minimum: 1950
+        currentSemesterId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+          - DETAINED
+          - GRADUATED
+      required:
+      - departmentId
+    ApiResponseStudentResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/StudentResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    StudentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        institutionId:
+          type: string
+          format: uuid
+        departmentId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        usn:
+          type: string
+        fullName:
+          type: string
+        email:
+          type: string
+        admissionYear:
+          type: integer
+          format: int32
+        currentSemesterId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+          - DETAINED
+          - GRADUATED
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateSemesterRequest:
+      type: object
+      properties:
+        academicYearId:
+          type: string
+          format: uuid
+        semesterNumber:
+          type: integer
+          format: int32
+          maximum: 12
+          minimum: 1
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+      required:
+      - academicYearId
+      - semesterNumber
+    ApiResponseSemesterResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SemesterResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    SemesterResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        semesterNumber:
+          type: integer
+          format: int32
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateSectionRequest:
+      type: object
+      properties:
+        departmentId:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        sectionName:
+          type: string
+          maxLength: 40
+          minLength: 0
+      required:
+      - academicYearId
+      - departmentId
+      - semesterId
+    ApiResponseSectionResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SectionResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    SectionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        departmentId:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        sectionName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateProgramSpecificOutcomeRequest:
+      type: object
+      properties:
+        departmentId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 40
+          minLength: 0
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        statement:
+          type: string
+          maxLength: 2000
+          minLength: 0
+      required:
+      - departmentId
+    ApiResponseProgramSpecificOutcomeResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ProgramSpecificOutcomeResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    ProgramSpecificOutcomeResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        departmentId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        statement:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateProgramOutcomeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 40
+          minLength: 0
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        statement:
+          type: string
+          maxLength: 2000
+          minLength: 0
+    ApiResponseProgramOutcomeResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ProgramOutcomeResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    ProgramOutcomeResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        institutionId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        statement:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ApiResponseJobResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/JobResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    JobResponse:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        uploadedBy:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - ROSTER
+          - CIE_MARKS
+          - WORKBOOK
+          - CO_MAPPING
+          - CO_PO_MAPPING
+          - SURVEY
+          - ATTENDANCE
+          - OTHER
+        fileName:
+          type: string
+        sheetName:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - VALIDATING
+          - PREVIEW
+          - CONFIRMED
+          - PROCESSING
+          - COMPLETED
+          - FAILED
+          - CANCELLED
+        totalRows:
+          type: integer
+          format: int32
+        successfulRows:
+          type: integer
+          format: int32
+        warningRows:
+          type: integer
+          format: int32
+        failedRows:
+          type: integer
+          format: int32
+        errors:
+          $ref: "#/components/schemas/JsonNode"
+        createdAt:
+          type: string
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+    JsonNode:
+      type: object
+    CreateInstitutionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        code:
+          type: string
+          maxLength: 40
+          minLength: 0
+        address:
+          type: string
+          maxLength: 500
+          minLength: 0
+    ApiResponseInstitutionResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/InstitutionResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    InstitutionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        code:
+          type: string
+        address:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateDepartmentRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          minLength: 0
+        code:
+          type: string
+          maxLength: 40
+          minLength: 0
+          pattern: "^[A-Za-z0-9._-]+$"
+    ApiResponseDepartmentResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/DepartmentResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    DepartmentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        institutionId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        code:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateCourseRequest:
+      type: object
+      properties:
+        departmentId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 40
+          minLength: 0
+          pattern: "^[A-Za-z0-9._-]+$"
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        credits:
+          type: number
+          minimum: 0.00
+        courseType:
+          type: string
+          maxLength: 40
+          minLength: 0
+        expectedCoCount:
+          type: integer
+          format: int32
+          maximum: 20
+          minimum: 1
+      required:
+      - credits
+      - departmentId
+    ApiResponseCourseResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CourseResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    CourseResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        departmentId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        credits:
+          type: number
+        courseType:
+          type: string
+        expectedCoCount:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    EnrollStudentRequest:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        usn:
+          type: string
+          maxLength: 40
+          minLength: 0
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        sectionId:
+          type: string
+          format: uuid
+        enrollmentDate:
+          type: string
+          format: date
+      required:
+      - academicYearId
+      - semesterId
+    ApiResponseCourseEnrollmentResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CourseEnrollmentResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    CourseEnrollmentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        usn:
+          type: string
+        fullName:
+          type: string
+        studentStatus:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+          - DETAINED
+          - GRADUATED
+        departmentId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        sectionId:
+          type: string
+          format: uuid
+        enrollmentDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - DROPPED
+          - COMPLETED
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AssignCourseFacultyRequest:
+      type: object
+      properties:
+        facultyUserId:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        sectionId:
+          type: string
+          format: uuid
+      required:
+      - academicYearId
+      - facultyUserId
+      - semesterId
+    ApiResponseCourseFacultyResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CourseFacultyResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    CourseFacultyResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        facultyUserId:
+          type: string
+          format: uuid
+        facultyName:
+          type: string
+        facultyEmail:
+          type: string
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        sectionId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateCourseOutcomeRequest:
+      type: object
+      properties:
+        coCode:
+          type: string
+          maxLength: 20
+          minLength: 0
+          pattern: "^[A-Za-z0-9._-]+$"
+        coNumber:
+          type: integer
+          format: int32
+          maximum: 20
+          minimum: 1
+        statement:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        targetValue:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+    ApiResponseCourseOutcomeResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CourseOutcomeResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    CreateCalculationPolicyRequest:
+      type: object
+      properties:
+        versionName:
+          type: string
+          maxLength: 120
+          minLength: 0
+        formativeWeight:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+        summativeWeight:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+        directWeight:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+        indirectWeight:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+        targetStudentScorePct:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+        thresholdLevel1:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+        thresholdLevel2:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+        thresholdLevel3:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+        roundingMode:
+          type: string
+          enum:
+          - ROUNDUP
+          - ROUND_HALF_UP
+          - ROUND_HALF_EVEN
+          - TRUNCATE
+        roundingDecimals:
+          type: integer
+          format: int32
+          maximum: 6
+          minimum: 0
+        missingMarkRule:
+          type: string
+          enum:
+          - EXCLUDE_FROM_DENOMINATOR
+          - COUNT_AS_ZERO
+        absentMarkRule:
+          type: string
+          enum:
+          - EXCLUDE_FROM_DENOMINATOR
+          - COUNT_AS_ZERO
+        withheldMarkRule:
+          type: string
+          enum:
+          - EXCLUDE_FROM_DENOMINATOR
+          - COUNT_AS_ZERO
+        exemptMarkRule:
+          type: string
+          enum:
+          - EXCLUDE_FROM_DENOMINATOR
+          - COUNT_AS_ZERO
+        summativeSource:
+          type: object
+          additionalProperties:
+            type: object
+        poPsoCombineRule:
+          type: string
+          enum:
+          - SEPARATE
+          - COMBINED_WEIGHTED
+        coAverageBlankRule:
+          type: string
+          enum:
+          - EXCLUDE_BLANK
+          - COUNT_AS_ZERO
+        parameters:
+          type: object
+          additionalProperties:
+            type: object
+        effectiveFrom:
+          type: string
+          format: date
+        effectiveTo:
+          type: string
+          format: date
+        notes:
+          type: string
+          maxLength: 2000
+          minLength: 0
+      required:
+      - absentMarkRule
+      - coAverageBlankRule
+      - directWeight
+      - effectiveFrom
+      - exemptMarkRule
+      - formativeWeight
+      - indirectWeight
+      - missingMarkRule
+      - poPsoCombineRule
+      - roundingDecimals
+      - roundingMode
+      - summativeWeight
+      - targetStudentScorePct
+      - thresholdLevel1
+      - thresholdLevel2
+      - thresholdLevel3
+      - withheldMarkRule
+    ApiResponseCalculationPolicyResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CalculationPolicyResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    CalculationPolicyResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        institutionId:
+          type: string
+          format: uuid
+        versionNo:
+          type: integer
+          format: int32
+        versionName:
+          type: string
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - APPROVED
+          - RETIRED
+        formativeWeight:
+          type: number
+        summativeWeight:
+          type: number
+        directWeight:
+          type: number
+        indirectWeight:
+          type: number
+        targetStudentScorePct:
+          type: number
+        thresholdLevel1:
+          type: number
+        thresholdLevel2:
+          type: number
+        thresholdLevel3:
+          type: number
+        roundingMode:
+          type: string
+          enum:
+          - ROUNDUP
+          - ROUND_HALF_UP
+          - ROUND_HALF_EVEN
+          - TRUNCATE
+        roundingDecimals:
+          type: integer
+          format: int32
+        missingMarkRule:
+          type: string
+          enum:
+          - EXCLUDE_FROM_DENOMINATOR
+          - COUNT_AS_ZERO
+        absentMarkRule:
+          type: string
+          enum:
+          - EXCLUDE_FROM_DENOMINATOR
+          - COUNT_AS_ZERO
+        withheldMarkRule:
+          type: string
+          enum:
+          - EXCLUDE_FROM_DENOMINATOR
+          - COUNT_AS_ZERO
+        exemptMarkRule:
+          type: string
+          enum:
+          - EXCLUDE_FROM_DENOMINATOR
+          - COUNT_AS_ZERO
+        summativeSource:
+          type: object
+          additionalProperties:
+            type: object
+        poPsoCombineRule:
+          type: string
+          enum:
+          - SEPARATE
+          - COMBINED_WEIGHTED
+        coAverageBlankRule:
+          type: string
+          enum:
+          - EXCLUDE_BLANK
+          - COUNT_AS_ZERO
+        parameters:
+          type: object
+          additionalProperties:
+            type: object
+        effectiveFrom:
+          type: string
+          format: date
+        effectiveTo:
+          type: string
+          format: date
+        approvedBy:
+          type: string
+          format: uuid
+        approvedAt:
+          type: string
+          format: date-time
+        notes:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ApiErrorDetail:
+      type: object
+      properties:
+        field:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+        rejectedValue:
+          type: object
+    ApiResponsePolicyValidationResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/PolicyValidationResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    PolicyValidationResponse:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiErrorDetail"
+        overlappingApprovedPolicyIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    RetireCalculationPolicyRequest:
+      type: object
+      properties:
+        effectiveTo:
+          type: string
+          format: date
+        notes:
+          type: string
+          maxLength: 2000
+          minLength: 0
+    PasswordResetRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          minLength: 0
+    PasswordResetConfirmRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          maxLength: 200
+          minLength: 0
+        newPassword:
+          type: string
+          maxLength: 200
+          minLength: 12
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          maxLength: 320
+          minLength: 0
+        password:
+          type: string
+          maxLength: 200
+          minLength: 0
+    ApiResponseLoginResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/LoginResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    LoginResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/UserSummary"
+        token:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+    ScopeDescription:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - GLOBAL
+          - DEPARTMENT
+          - COURSE
+          - SECTION
+        id:
+          type: string
+          format: uuid
+    UserSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+        scopes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScopeDescription"
+    ChangePasswordRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          maxLength: 200
+          minLength: 0
+        newPassword:
+          type: string
+          maxLength: 200
+          minLength: 12
+    CreateAcademicYearRequest:
+      type: object
+      properties:
+        yearName:
+          type: string
+          maxLength: 40
+          minLength: 0
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+          - UPCOMING
+          - ACTIVE
+          - COMPLETED
+      required:
+      - endDate
+      - startDate
+    AcademicYearResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        institutionId:
+          type: string
+          format: uuid
+        yearName:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+          - UPCOMING
+          - ACTIVE
+          - COMPLETED
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ApiResponseAcademicYearResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/AcademicYearResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    UpdateUserRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          maxLength: 200
+          minLength: 0
+        departmentId:
+          type: string
+          format: uuid
+        phone:
+          type: string
+          maxLength: 30
+          minLength: 0
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+          - LOCKED
+    UpdateStudentRequest:
+      type: object
+      properties:
+        departmentId:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+          maxLength: 200
+          minLength: 0
+        email:
+          type: string
+          maxLength: 254
+          minLength: 0
+        admissionYear:
+          type: integer
+          format: int32
+          maximum: 2100
+          minimum: 1950
+        currentSemesterId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+          - DETAINED
+          - GRADUATED
+    UpdateProgramSpecificOutcomeRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        statement:
+          type: string
+          maxLength: 2000
+          minLength: 0
+    UpdateProgramOutcomeRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        statement:
+          type: string
+          maxLength: 2000
+          minLength: 0
+    UpdateProfileRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          maxLength: 200
+          minLength: 0
+        phone:
+          type: string
+          maxLength: 30
+          minLength: 0
+    ApiResponseMeResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/MeResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    MeResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+        institutionId:
+          type: string
+          format: uuid
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleGrantSummary"
+        permissions:
+          type: array
+          items:
+            type: string
+    RoleGrantSummary:
+      type: object
+      properties:
+        code:
+          type: string
+        scopeType:
+          type: string
+          enum:
+          - GLOBAL
+          - DEPARTMENT
+          - COURSE
+          - SECTION
+        scopeId:
+          type: string
+          format: uuid
+    UpdateInstitutionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        address:
+          type: string
+          maxLength: 500
+          minLength: 0
+    UpdateCourseRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        credits:
+          type: number
+          minimum: 0.00
+        courseType:
+          type: string
+          maxLength: 40
+          minLength: 0
+        expectedCoCount:
+          type: integer
+          format: int32
+          maximum: 20
+          minimum: 1
+    UpdateEnrollmentStatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - DROPPED
+          - COMPLETED
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - status
+    UpdateCalculationPolicyRequest:
+      type: object
+      properties:
+        versionName:
+          type: string
+          maxLength: 120
+          minLength: 0
+        formativeWeight:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+        summativeWeight:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+        directWeight:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+        indirectWeight:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+        targetStudentScorePct:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+        thresholdLevel1:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+        thresholdLevel2:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+        thresholdLevel3:
+          type: number
+          maximum: 100.00
+          minimum: 0.00
+        roundingMode:
+          type: string
+          enum:
+          - ROUNDUP
+          - ROUND_HALF_UP
+          - ROUND_HALF_EVEN
+          - TRUNCATE
+        roundingDecimals:
+          type: integer
+          format: int32
+          maximum: 6
+          minimum: 0
+        missingMarkRule:
+          type: string
+          enum:
+          - EXCLUDE_FROM_DENOMINATOR
+          - COUNT_AS_ZERO
+        absentMarkRule:
+          type: string
+          enum:
+          - EXCLUDE_FROM_DENOMINATOR
+          - COUNT_AS_ZERO
+        withheldMarkRule:
+          type: string
+          enum:
+          - EXCLUDE_FROM_DENOMINATOR
+          - COUNT_AS_ZERO
+        exemptMarkRule:
+          type: string
+          enum:
+          - EXCLUDE_FROM_DENOMINATOR
+          - COUNT_AS_ZERO
+        summativeSource:
+          type: object
+          additionalProperties:
+            type: object
+        poPsoCombineRule:
+          type: string
+          enum:
+          - SEPARATE
+          - COMBINED_WEIGHTED
+        coAverageBlankRule:
+          type: string
+          enum:
+          - EXCLUDE_BLANK
+          - COUNT_AS_ZERO
+        parameters:
+          type: object
+          additionalProperties:
+            type: object
+        effectiveFrom:
+          type: string
+          format: date
+        effectiveTo:
+          type: string
+          format: date
+        notes:
+          type: string
+          maxLength: 2000
+          minLength: 0
+    PageMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+        first:
+          type: boolean
+        last:
+          type: boolean
+    PageResponseUserResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    PageResponseStudentResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/StudentResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    PageResponseSemesterResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SemesterResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    PageResponseSectionResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SectionResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    PageResponseProgramSpecificOutcomeResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProgramSpecificOutcomeResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    PageResponseProgramOutcomeResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProgramOutcomeResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    PageResponseJobResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/JobResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    PageResponseInstitutionResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/InstitutionResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    PageResponseDepartmentResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/DepartmentResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    PageResponseCourseResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourseResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    PageResponseCourseEnrollmentResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourseEnrollmentResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    PageResponseCourseFacultyResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourseFacultyResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    PageResponseCourseOutcomeResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourseOutcomeResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    PageResponseCalculationPolicyResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CalculationPolicyResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    AuditLogResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        institutionId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        entityName:
+          type: string
+        entityId:
+          type: string
+          format: uuid
+        actionType:
+          type: string
+          enum:
+          - INSERT
+          - UPDATE
+          - DELETE
+          - SOFT_DELETE
+          - LOGIN
+          - LOGOUT
+          - IMPORT
+          - PUBLISH
+          - LOCK
+          - UNLOCK
+          - APPROVE
+          - EXPORT
+          - MARKS_UPDATED
+          - POLICY_ACTIVATED
+          - OTHER
+        beforeValues:
+          $ref: "#/components/schemas/JsonNode"
+        afterValues:
+          $ref: "#/components/schemas/JsonNode"
+        reason:
+          type: string
+        ipAddress:
+          type: string
+        userAgent:
+          type: string
+        requestId:
+          type: string
+    PageResponseAuditLogResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditLogResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    PageResponseAcademicYearResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AcademicYearResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
