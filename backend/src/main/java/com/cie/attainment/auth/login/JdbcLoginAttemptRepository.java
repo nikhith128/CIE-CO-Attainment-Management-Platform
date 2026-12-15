@@ -38,6 +38,9 @@ public class JdbcLoginAttemptRepository implements LoginAttemptRepository {
                AND attempted_at >= :since
             """;
 
+    private static final String CLEAR_FAILURES_FOR_USER =
+            "DELETE FROM login_attempts WHERE user_id = :userId AND NOT successful";
+
     private static final String PURGE_OLDER_THAN =
             "DELETE FROM login_attempts WHERE attempted_at < :before";
 
@@ -82,6 +85,11 @@ public class JdbcLoginAttemptRepository implements LoginAttemptRepository {
                         .addValue("since", Timestamp.from(since)),
                 Long.class);
         return failures == null ? 0L : failures;
+    }
+
+    @Override
+    public void clearFailuresForUser(UUID userId) {
+        jdbc.update(CLEAR_FAILURES_FOR_USER, new MapSqlParameterSource("userId", userId));
     }
 
     @Override

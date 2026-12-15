@@ -37,9 +37,9 @@ Each row answers: **which module owns the requirement, which page(s) expose it, 
 |---|---|---|---|---|---|
 | `FR-AUTH-001` | auth | PG-01, PG-02, PG-03, PG-80, PG-82 | POST /api/auth/*; GET /api/me; PATCH /api/users/{id} | users, roles, user_roles, audit_logs | T-AUTH, T-AUTHZ |
 | `FR-AUTH-002` | auth | PG-01, PG-02, PG-03, PG-80, PG-82 | POST /api/auth/*; GET /api/me; PATCH /api/users/{id} | users, roles, user_roles, audit_logs | T-AUTH, T-AUTHZ |
-| `FR-AUTH-003` | auth | PG-01, PG-02, PG-03, PG-80, PG-82 | POST /api/auth/*; GET /api/me; PATCH /api/users/{id} | users, roles, user_roles, audit_logs | T-AUTH, T-AUTHZ |
+| `FR-AUTH-003` | auth | PG-01, PG-02, PG-03, PG-80, PG-82 | POST /api/auth/password-reset/*; POST /api/users/{id}/password-reset | users, password_reset_tokens, audit_logs | T-AUTH, T-AUTHZ |
 | `FR-AUTH-004` | auth | PG-01, PG-02, PG-03, PG-80, PG-82 | POST /api/auth/*; GET /api/me; PATCH /api/users/{id} | users, roles, user_roles, audit_logs | T-AUTH, T-AUTHZ |
-| `FR-AUTH-005` | auth | PG-01, PG-02, PG-03, PG-80, PG-82 | POST /api/auth/*; GET /api/me; PATCH /api/users/{id} | users, roles, user_roles, audit_logs | T-AUTH, T-AUTHZ |
+| `FR-AUTH-005` | auth | PG-01, PG-02, PG-03, PG-80, PG-82 | GET/PATCH /api/me; POST /api/auth/change-password | users, audit_logs | T-AUTH, T-AUTHZ |
 | `FR-AUTH-006` | auth | PG-01, PG-02, PG-03, PG-80, PG-82 | POST /api/auth/*; GET /api/me; PATCH /api/users/{id} | users, roles, user_roles, audit_logs | T-AUTH, T-AUTHZ |
 | `FR-AUTH-007` | auth | PG-01, PG-02, PG-03, PG-80, PG-82 | POST /api/auth/*; GET /api/me; PATCH /api/users/{id} | users, roles, user_roles, audit_logs | T-AUTH, T-AUTHZ |
 | `FR-AUTH-008` | auth | PG-01, PG-02, PG-03, PG-80, PG-82 | POST /api/auth/*; GET /api/me; PATCH /api/users/{id} | users, roles, user_roles, audit_logs | T-AUTH, T-AUTHZ |
@@ -56,7 +56,7 @@ Each row answers: **which module owns the requirement, which page(s) expose it, 
 | `FR-USER-003` | auth, audit | PG-15, PG-80 | GET/POST/PATCH /api/users*; PUT /api/users/{id}/roles | users, roles, user_roles, audit_logs | T-AUTHZ, T-ADMIN |
 | `FR-USER-004` | auth, audit | PG-15, PG-80 | GET/POST/PATCH /api/users*; PUT /api/users/{id}/roles | users, roles, user_roles, audit_logs | T-AUTHZ, T-ADMIN |
 | `FR-USER-005` | auth, audit | PG-15, PG-80 | GET/POST/PATCH /api/users*; PUT /api/users/{id}/roles | users, roles, user_roles, audit_logs | T-AUTHZ, T-ADMIN |
-| `FR-USER-006` | auth, audit | PG-15, PG-80 | GET/POST/PATCH /api/users*; PUT /api/users/{id}/roles | users, roles, user_roles, audit_logs | T-AUTHZ, T-ADMIN |
+| `FR-USER-006` | auth, excel, jobs, audit | PG-15, PG-80 | POST /api/users/import; POST /api/users/import/{jobId}/confirm | users, user_role, import_jobs, audit_logs | T-AUTHZ, T-IMPORT, T-ADMIN |
 | `FR-USER-007` | auth, audit | PG-15, PG-80 | GET/POST/PATCH /api/users*; PUT /api/users/{id}/roles | users, roles, user_roles, audit_logs | T-AUTHZ, T-ADMIN |
 | `FR-USER-008` | auth, audit | PG-15, PG-80 | GET/POST/PATCH /api/users*; PUT /api/users/{id}/roles | users, roles, user_roles, audit_logs | T-AUTHZ, T-ADMIN |
 | `FR-COURSE-001` | course | PG-16, PG-17, PG-18, PG-19, PG-33, PG-46 | GET/POST/PATCH /api/courses*; /api/courses/{id}/cos; /api/courses/{id}/faculty; /api/program-outcomes; /api/program-specific-outcomes | courses, course_faculty, course_outcomes, program_outcomes, program_specific_outcomes | T-COURSE |
@@ -375,7 +375,7 @@ Run before each release and after any documentation change.
 
 | Gap | Action |
 |---|---|
-| `docs/api/openapi.yaml` does not exist | Author during Phase 1; make it authoritative |
+| `docs/api/openapi.yaml` | Generated from `/v3/api-docs.yaml` for Phase 1 backend endpoints (`OpenApiSmokeTest`) |
 | Exact endpoint-to-page mapping is representative | Refine when page specs are implemented |
 | Notification endpoints were not in spec §19 | Added as `[+]`; confirm with product owner |
 | Some pages share capabilities (e.g., PG-18/PG-32) | Keep page IDs stable; document read-only variants |
@@ -397,5 +397,6 @@ Run before each release and after any documentation change.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-06 | Initial matrix: all FR/NFR IDs mapped to module, page, API, DB, and test suite; coverage summary, suite registry, decision gates, consistency checks. |
+| 1.1 | 2026-12-15 | Updated Phase 1 backend traceability for `password_reset_tokens` (`V15`), `PATCH /api/me`, `/api/users/import`, and generated `docs/api/openapi.yaml`. |
 
 **Related documents:** [02 Requirements](02-REQUIREMENTS.md) · [04 Pages](04-PAGE-STRUCTURE.md) · [08 Backend](08-BACKEND-ARCHITECTURE.md) · [09 Database](09-DATABASE-SCHEMA.md) · [10 API](10-API-DOCUMENTATION.md) · [12 Testing](12-TESTING-STRATEGY.md)

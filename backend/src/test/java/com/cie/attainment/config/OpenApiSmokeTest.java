@@ -3,6 +3,10 @@ package com.cie.attainment.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -41,7 +45,19 @@ class OpenApiSmokeTest {
         assertThat(paths).containsExactlyInAnyOrder(
                 "/api/auth/login",
                 "/api/auth/logout",
+                "/api/auth/change-password",
+                "/api/auth/password-reset/request",
+                "/api/auth/password-reset/confirm",
                 "/api/me",
+                "/api/users",
+                "/api/users/import",
+                "/api/users/import/{jobId}/confirm",
+                "/api/users/{userId}",
+                "/api/users/{userId}/roles",
+                "/api/users/{userId}/unlock",
+                "/api/users/{userId}/password-reset",
+                "/api/institutions",
+                "/api/institutions/{institutionId}",
                 "/api/departments",
                 "/api/academic-years",
                 "/api/semesters",
@@ -52,6 +68,20 @@ class OpenApiSmokeTest {
                 "/api/courses/{courseId}/faculty/{userId}",
                 "/api/courses/{courseId}/cos",
                 "/api/courses/{courseId}/cos/reorder",
+                "/api/courses/{courseId}/students",
+                "/api/courses/{courseId}/students/import",
+                "/api/courses/{courseId}/students/{enrollmentId}",
+                "/api/import-jobs/{jobId}/confirm",
+                "/api/jobs",
+                "/api/jobs/{jobId}",
+                "/api/jobs/{jobId}/cancel",
+                "/api/students",
+                "/api/students/{studentId}",
+                "/api/program-outcomes",
+                "/api/program-outcomes/{poId}",
+                "/api/program-specific-outcomes",
+                "/api/program-specific-outcomes/{psoId}",
+                "/api/audit-logs",
                 "/api/calculation-policies",
                 "/api/calculation-policies/{policyId}",
                 "/api/calculation-policies/{policyId}/validate",
@@ -65,5 +95,19 @@ class OpenApiSmokeTest {
                         || path.contains("marks")
                         || path.contains("surveys")
                         || path.contains("action-plans"));
+    }
+
+    @Test
+    void openApiYamlEndpointIsValidAndCanExportContract() throws IOException {
+        ResponseEntity<String> yamlResponse = rest.getForEntity("/v3/api-docs.yaml", String.class);
+
+        assertThat(yamlResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(yamlResponse.getBody()).contains("openapi: 3.").contains("/api/students");
+
+        if (Boolean.getBoolean("cie.openapi.export")) {
+            Path target = Path.of("..", "docs", "api", "openapi.yaml").normalize();
+            Files.createDirectories(target.getParent());
+            Files.writeString(target, yamlResponse.getBody(), StandardCharsets.UTF_8);
+        }
     }
 }

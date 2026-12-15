@@ -66,6 +66,16 @@ public class JdbcDepartmentRepository implements DepartmentRepository {
     }
 
     @Override
+    public List<Department> findAll(UUID institutionId) {
+        return jdbc.query(
+                "SELECT " + COLUMNS + " FROM departments"
+                        + " WHERE institution_id = :institutionId AND deleted_at IS NULL"
+                        + " ORDER BY code ASC, id ASC",
+                new MapSqlParameterSource("institutionId", institutionId),
+                ROW_MAPPER);
+    }
+
+    @Override
     public Optional<Department> findById(UUID institutionId, UUID id) {
         List<Department> rows = jdbc.query(
                 "SELECT " + COLUMNS + " FROM departments"

@@ -14,6 +14,9 @@ public interface LoginAttemptRepository {
     /** Failed attempts from one IP literal since {@code since}. */
     long failuresForIp(String ipAddress, Instant since);
 
+    /** Deletes failed login attempt rows for {@code userId} when an admin unlocks the account. */
+    void clearFailuresForUser(UUID userId);
+
     /** Deletes login attempt rows recorded strictly before {@code before}. */
     int purgeOlderThan(Instant before);
 

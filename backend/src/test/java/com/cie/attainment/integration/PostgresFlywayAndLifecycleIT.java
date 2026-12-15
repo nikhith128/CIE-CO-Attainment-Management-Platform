@@ -3,8 +3,11 @@ package com.cie.attainment.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.cie.attainment.audit.AuditLogRepository;
 import com.cie.attainment.auth.identity.JdbcUserRoleGrantRepository;
+import com.cie.attainment.auth.identity.UserManagementRepository;
 import com.cie.attainment.auth.identity.UserRoleGrant;
+import com.cie.attainment.auth.password.PasswordResetTokenRepository;
 import com.cie.attainment.auth.token.JdbcRevokedTokenRepository;
 import com.cie.attainment.common.idempotency.IdempotencyScope;
 import com.cie.attainment.common.idempotency.JdbcIdempotencyRepository;
@@ -15,6 +18,14 @@ import com.cie.attainment.configuration.MarkInclusionRule;
 import com.cie.attainment.configuration.PoPsoCombineRule;
 import com.cie.attainment.configuration.PolicyRoundingMode;
 import com.cie.attainment.configuration.PolicyStatus;
+import com.cie.attainment.institution.Department;
+import com.cie.attainment.institution.DepartmentRepository;
+import com.cie.attainment.institution.InstitutionRepository;
+import com.cie.attainment.jobs.ImportJobRepository;
+import com.cie.attainment.student.EnrollmentRepository;
+import com.cie.attainment.student.Student;
+import com.cie.attainment.student.StudentRepository;
+import com.cie.attainment.student.StudentStatus;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -22,6 +33,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.data.domain.PageRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ConditionEvaluationResult;
 import org.junit.jupiter.api.extension.ExecutionCondition;
@@ -108,13 +120,42 @@ class PostgresFlywayAndLifecycleIT {
     @Autowired
     private JdbcCalculationPolicyRepository policies;
 
+    @Autowired
+    private InstitutionRepository institutions;
+
+    @Autowired
+    private DepartmentRepository departments;
+
+    @Autowired
+    private UserManagementRepository userManagement;
+
+    @Autowired
+    private PasswordResetTokenRepository resetTokens;
+
+    @Autowired
+    private AuditLogRepository auditLogs;
+
+    @Autowired
+    private StudentRepository students;
+
+    @Autowired
+    private EnrollmentRepository enrollments;
+
+    @Autowired
+    private ImportJobRepository importJobs;
+
     @Test
     void flywayMigrationsAuditAppendOnlyTokenRevocationAndIdempotencyWorkAgainstPostgres() {
         Integer migrationCount = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success = true",
                 Map.of(),
                 Integer.class);
-        assertThat(migrationCount).isGreaterThanOrEqualTo(14);
+        assertThat(migrationCount).isGreaterThanOrEqualTo(15);
+
+        assertThat(jdbc.queryForObject(
+                "SELECT to_regclass('public.password_reset_tokens') IS NOT NULL",
+                Map.of(),
+                Boolean.class)).isTrue();
 
         // V13: the run header now exists and is the FK target for every result table.
         assertThat(jdbc.queryForObject(
@@ -218,5 +259,30 @@ class PostgresFlywayAndLifecycleIT {
         assertThat(policies.findOverlappingApprovedIds(
                 institutionId, UUID.randomUUID(), LocalDate.of(2026, 9, 1), null))
                 .containsExactly(policyId);
+
+        // Phase 1 tail JDBC repositories smoke check against real PostgreSQL (V1-V15)
+        assertThat(institutions.findById(institutionId)).isPresent();
+        UUID deptId = UUID.randomUUID();
+        departments.insert(new Department(deptId, institutionId, "CSE", "CSE", null, null), userId);
+        assertThat(userManagement.findPage(institutionId, null, null, null, null, PageRequest.of(0, 10))
+                .getTotalElements()).isGreaterThanOrEqualTo(1);
+
+        String resetHash = "it-reset-hash-" + UUID.randomUUID();
+        resetTokens.insert(
+                UUID.randomUUID(), institutionId, userId, resetHash, now.plusSeconds(600), "127.0.0.1", userId);
+        assertThat(resetTokens.findByTokenHash(resetHash)).isPresent();
+
+        assertThat(auditLogs.findPage(
+                institutionId, null, null, null, null, null, null, null, PageRequest.of(0, 10))
+                .getTotalElements()).isGreaterThanOrEqualTo(1);
+
+        UUID studentId = UUID.randomUUID();
+        students.insert(new Student(
+                studentId, institutionId, deptId, null, "1RV23CS999", "IT Student",
+                null, 2023, null, StudentStatus.ACTIVE, null, null), userId);
+        assertThat(students.findByUsn(institutionId, "1RV23CS999")).isPresent();
+        assertThat(importJobs.findPage(institutionId, null, null, null, PageRequest.of(0, 10))).isEmpty();
+        assertThat(enrollments.findEnrolledStudentIds(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()))
+                .isEmpty();
     }
 }

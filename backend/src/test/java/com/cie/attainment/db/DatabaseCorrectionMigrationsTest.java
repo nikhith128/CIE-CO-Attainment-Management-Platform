@@ -48,6 +48,16 @@ class DatabaseCorrectionMigrationsTest {
         assertThat(sql).doesNotContain("COALESCE(m.obtained_marks, 0)");
     }
 
+    @Test
+    void v15CreatesPasswordResetTokensTableWithUniqueHashIndex() throws IOException {
+        String sql = migration("V15__password_reset_tokens.sql");
+
+        assertThat(sql).contains("CREATE TABLE password_reset_tokens");
+        assertThat(sql).contains("uq_password_reset_tokens_hash");
+        assertThat(sql).contains("ck_password_reset_tokens_expiry");
+        assertThat(sql).contains("register_table('password_reset_tokens')");
+    }
+
     private static String migration(String name) throws IOException {
         try (InputStream in = DatabaseCorrectionMigrationsTest.class
                 .getResourceAsStream("/db/migration/" + name)) {
