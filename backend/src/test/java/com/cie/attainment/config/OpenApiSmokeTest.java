@@ -87,12 +87,28 @@ class OpenApiSmokeTest {
                 "/api/calculation-policies/{policyId}/validate",
                 "/api/calculation-policies/{policyId}/approve",
                 "/api/calculation-policies/{policyId}/activate",
-                "/api/calculation-policies/{policyId}/retire");
+                "/api/calculation-policies/{policyId}/retire",
+                "/api/assessment-templates",
+                "/api/courses/{courseId}/assessments",
+                "/api/assessments/{assessmentId}",
+                "/api/assessments/{assessmentId}/choice-groups",
+                "/api/assessments/{assessmentId}/questions",
+                "/api/assessments/{assessmentId}/questions/{questionId}",
+                "/api/assessments/{assessmentId}/co-mappings",
+                "/api/assessments/{assessmentId}/publish",
+                "/api/assessments/{assessmentId}/submit",
+                "/api/assessments/{assessmentId}/lock",
+                "/api/assessments/{assessmentId}/unlock",
+                "/api/assessments/{assessmentId}/marks",
+                "/api/assessments/{assessmentId}/marks/export",
+                "/api/assessments/{assessmentId}/import",
+                "/api/courses/{courseId}/attendance",
+                "/api/courses/{courseId}/co-mappings",
+                "/api/co-po-mappings");
 
         assertThat(paths).noneMatch(path ->
                 path.contains("calculations")
                         || path.contains("attainment")
-                        || path.contains("marks")
                         || path.contains("surveys")
                         || path.contains("action-plans"));
     }

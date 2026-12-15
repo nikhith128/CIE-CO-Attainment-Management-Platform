@@ -3,6 +3,17 @@ package com.cie.attainment.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.cie.attainment.assessment.Assessment;
+import com.cie.attainment.assessment.AssessmentCategory;
+import com.cie.attainment.assessment.AssessmentQuestion;
+import com.cie.attainment.assessment.AssessmentQuestionRepository;
+import com.cie.attainment.assessment.AssessmentRepository;
+import com.cie.attainment.assessment.AssessmentStatus;
+import com.cie.attainment.assessment.AssessmentTemplateRepository;
+import com.cie.attainment.assessment.QuestionChoiceGroup;
+import com.cie.attainment.assessment.QuestionChoiceGroupRepository;
+import com.cie.attainment.assessment.QuestionCoMappingRepository;
+import com.cie.attainment.assessment.SelectionRule;
 import com.cie.attainment.audit.AuditLogRepository;
 import com.cie.attainment.auth.identity.JdbcUserRoleGrantRepository;
 import com.cie.attainment.auth.identity.UserManagementRepository;
@@ -18,11 +29,28 @@ import com.cie.attainment.configuration.MarkInclusionRule;
 import com.cie.attainment.configuration.PoPsoCombineRule;
 import com.cie.attainment.configuration.PolicyRoundingMode;
 import com.cie.attainment.configuration.PolicyStatus;
+import com.cie.attainment.course.CoPoMappingRepository;
+import com.cie.attainment.course.Course;
+import com.cie.attainment.course.CourseOutcome;
+import com.cie.attainment.course.CourseOutcomeRepository;
+import com.cie.attainment.course.CourseRepository;
+import com.cie.attainment.institution.AcademicYear;
+import com.cie.attainment.institution.AcademicYearRepository;
+import com.cie.attainment.institution.AcademicYearStatus;
 import com.cie.attainment.institution.Department;
 import com.cie.attainment.institution.DepartmentRepository;
 import com.cie.attainment.institution.InstitutionRepository;
+import com.cie.attainment.institution.Semester;
+import com.cie.attainment.institution.SemesterRepository;
 import com.cie.attainment.jobs.ImportJobRepository;
+import com.cie.attainment.marks.AttendanceRecord;
+import com.cie.attainment.marks.AttendanceRepository;
+import com.cie.attainment.marks.EntrySource;
+import com.cie.attainment.marks.MarkStatus;
+import com.cie.attainment.marks.StudentMark;
+import com.cie.attainment.marks.StudentMarkRepository;
 import com.cie.attainment.student.EnrollmentRepository;
+import com.cie.attainment.student.EnrollmentStatus;
 import com.cie.attainment.student.Student;
 import com.cie.attainment.student.StudentRepository;
 import com.cie.attainment.student.StudentStatus;
@@ -143,6 +171,42 @@ class PostgresFlywayAndLifecycleIT {
 
     @Autowired
     private ImportJobRepository importJobs;
+
+    @Autowired
+    private AssessmentTemplateRepository assessmentTemplates;
+
+    @Autowired
+    private AssessmentRepository assessments;
+
+    @Autowired
+    private QuestionChoiceGroupRepository choiceGroups;
+
+    @Autowired
+    private AssessmentQuestionRepository assessmentQuestions;
+
+    @Autowired
+    private QuestionCoMappingRepository questionCoMappings;
+
+    @Autowired
+    private CoPoMappingRepository coPoMappings;
+
+    @Autowired
+    private CourseRepository courses;
+
+    @Autowired
+    private CourseOutcomeRepository courseOutcomes;
+
+    @Autowired
+    private AcademicYearRepository academicYears;
+
+    @Autowired
+    private SemesterRepository semesters;
+
+    @Autowired
+    private StudentMarkRepository studentMarks;
+
+    @Autowired
+    private AttendanceRepository attendanceRepository;
 
     @Test
     void flywayMigrationsAuditAppendOnlyTokenRevocationAndIdempotencyWorkAgainstPostgres() {
@@ -284,5 +348,60 @@ class PostgresFlywayAndLifecycleIT {
         assertThat(importJobs.findPage(institutionId, null, null, null, PageRequest.of(0, 10))).isEmpty();
         assertThat(enrollments.findEnrolledStudentIds(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()))
                 .isEmpty();
+
+        // Phase 2 JDBC repositories smoke check against PostgreSQL
+        assertThat(assessmentTemplates.findVisible(institutionId, null, null, PageRequest.of(0, 10))
+                .getTotalElements()).isGreaterThanOrEqualTo(5);
+
+        UUID yearId = UUID.randomUUID();
+        academicYears.insert(new AcademicYear(
+                yearId, institutionId, "2026-27-IT",
+                LocalDate.of(2026, 8, 1), LocalDate.of(2027, 6, 30),
+                AcademicYearStatus.ACTIVE, now, now), userId);
+        UUID semId = UUID.randomUUID();
+        semesters.insert(new Semester(
+                semId, yearId, 3, LocalDate.of(2026, 8, 1), LocalDate.of(2026, 12, 31), now, now), userId);
+        UUID courseId = UUID.randomUUID();
+        courses.insert(new Course(
+                courseId, deptId, "1BCS302IT", "OOPJ IT", new BigDecimal("4.00"), "THEORY", 6, now, now), userId);
+        UUID coId = UUID.randomUUID();
+        courseOutcomes.insert(new CourseOutcome(
+                coId, courseId, 1, "CO1", "Explain OOP", new BigDecimal("60.00"), now, now), userId);
+        enrollments.insert(
+                UUID.randomUUID(), studentId, courseId, yearId, semId, null,
+                LocalDate.of(2026, 8, 1), EnrollmentStatus.ACTIVE, userId);
+
+        UUID assessmentId = UUID.randomUUID();
+        assessments.insert(new Assessment(
+                assessmentId, courseId, deptId, yearId, semId, null, null, null,
+                "CIE_I", AssessmentCategory.FORMATIVE, "CIE-I IT", null, null,
+                AssessmentStatus.DRAFT, new BigDecimal("50.00"), null, "{}", null, null, now, now), userId);
+        UUID groupId = UUID.randomUUID();
+        choiceGroups.insert(new QuestionChoiceGroup(
+                groupId, assessmentId, 1, "Group 1", SelectionRule.BEST_OF, 1, "{}", null, now, now), userId);
+        UUID questionId = UUID.randomUUID();
+        assessmentQuestions.insert(new AssessmentQuestion(
+                questionId, assessmentId, groupId, "Q1", 1, "1a", 1, "a", null, new BigDecimal("8.00"), now, now), userId);
+        assertThat(questionCoMappings.findActiveByAssessmentId(assessmentId)).isEmpty();
+        assertThat(coPoMappings.findActiveByCourse(institutionId, courseId)).isEmpty();
+
+        studentMarks.upsert(new StudentMark(
+                UUID.randomUUID(), studentId, assessmentId, questionId,
+                new BigDecimal("6.50"), new BigDecimal("8.00"),
+                MarkStatus.ENTERED, EntrySource.MANUAL, null, null, now, now), userId);
+        studentMarks.upsert(new StudentMark(
+                UUID.randomUUID(), studentId, assessmentId, questionId,
+                null, new BigDecimal("8.00"),
+                MarkStatus.ABSENT, EntrySource.MANUAL, null, null, now, now), userId);
+        assertThat(studentMarks.findByAssessmentId(assessmentId))
+                .singleElement()
+                .satisfies(m -> assertThat(m.markStatus()).isEqualTo(MarkStatus.ABSENT));
+
+        attendanceRepository.upsert(new AttendanceRecord(
+                UUID.randomUUID(), studentId, "1RV23CS999", "IT Student",
+                courseId, yearId, semId, null, 36, 40, null, EntrySource.MANUAL, null, now, now), userId);
+        assertThat(attendanceRepository.findByCourseOffering(institutionId, courseId, yearId, semId, null))
+                .singleElement()
+                .satisfies(a -> assertThat(a.attendancePercent()).isEqualByComparingTo("90.00"));
     }
 }

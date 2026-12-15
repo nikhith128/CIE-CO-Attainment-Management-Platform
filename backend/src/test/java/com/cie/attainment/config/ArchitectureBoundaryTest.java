@@ -64,7 +64,6 @@ class ArchitectureBoundaryTest {
                 .extracting(BeanDefinition::getBeanClassName)
                 .noneMatch(name -> name.startsWith("com.cie.attainment.calculation.")
                         || name.startsWith("com.cie.attainment.attainment.")
-                        || name.startsWith("com.cie.attainment.marks.")
                         || name.startsWith("com.cie.attainment.survey.")
                         || name.startsWith("com.cie.attainment.actionplan."));
     }

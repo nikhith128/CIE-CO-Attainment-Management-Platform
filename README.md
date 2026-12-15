@@ -8,6 +8,7 @@ Designed to replace manual spreadsheet workflows (modeled on `1BCS302-OOPJ.xlsx`
 
 - [Requirements & Architecture Blueprint](docs/CIE_CO_Attainment_Platform_Specification.pdf) — official specification (authoritative)
 - [Agent Operating Rules](AGENTS.md)
+- [00 Project Status](docs/00-PROJECT-STATUS.md) — what is actually built so far
 - [01 Project Overview](docs/01-PROJECT-OVERVIEW.md)
 - [02 Requirements](docs/02-REQUIREMENTS.md)
 - [03 Roles and Permissions](docs/03-USER-ROLES-AND-PERMISSIONS.md)
