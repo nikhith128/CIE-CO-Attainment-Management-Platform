@@ -54,7 +54,11 @@ public enum Permission {
     CALCULATION_READ("calculation:read:course", RequiredScope.COURSE),
     ATTAINMENT_READ("attainment:read:course", RequiredScope.COURSE),
     ATTAINMENT_READ_DEPARTMENT("attainment:read:department", RequiredScope.DEPARTMENT),
+    ACTIONPLAN_READ("actionplan:read:course", RequiredScope.COURSE),
+    ACTIONPLAN_WRITE("actionplan:write:course", RequiredScope.COURSE),
+    ACTIONPLAN_READ_DEPARTMENT("actionplan:read:department", RequiredScope.DEPARTMENT),
     ACTIONPLAN_SUBMIT("actionplan:submit:course", RequiredScope.COURSE),
+    REPORT_READ_COURSE("report:read:course", RequiredScope.COURSE),
     REPORT_READ_DEPARTMENT("report:read:department", RequiredScope.DEPARTMENT),
     REPORT_EXPORT_COURSE("report:export:course", RequiredScope.COURSE),
     REPORT_READ_SELF("report:read:self", RequiredScope.SELF),
@@ -64,6 +68,8 @@ public enum Permission {
     AUDIT_READ("audit:read:institution", RequiredScope.INSTITUTION),
     AUDIT_READ_DEPARTMENT("audit:read:department", RequiredScope.DEPARTMENT),
     JOB_MANAGE("job:manage:institution", RequiredScope.INSTITUTION),
+    SURVEY_READ("survey:read:course", RequiredScope.COURSE),
+    SURVEY_MANAGE("survey:manage:course", RequiredScope.COURSE),
     SURVEY_RESPOND_SELF("survey:respond:self", RequiredScope.SELF);
 
     private final String code;

@@ -109,22 +109,32 @@ public class AuthorizationService {
      * grant or a department-level {@code course:read:department} grant (such as an HOD).
      */
     public void requireAnyCourseRead(UUID courseId, UUID departmentId) {
+        requireAny(
+                Permission.COURSE_READ_SCOPED,
+                AccessContext.course(courseId, departmentId),
+                Permission.COURSE_READ_DEPARTMENT,
+                AccessContext.department(departmentId));
+    }
+
+    /** Requires either the first permission+scope or the second permission+scope. */
+    public void requireAny(
+            Permission firstPermission,
+            AccessContext firstContext,
+            Permission secondPermission,
+            AccessContext secondContext) {
         JwtPrincipal principal = currentPrincipal();
-        AccessContext courseContext = AccessContext.course(courseId, departmentId);
-        AccessContext departmentContext = AccessContext.department(departmentId);
-        if (allows(principal.grants(), Permission.COURSE_READ_SCOPED, courseContext, principal.userId())
-                || allows(principal.grants(), Permission.COURSE_READ_DEPARTMENT, departmentContext,
-                        principal.userId())) {
+        if (allows(principal.grants(), firstPermission, firstContext, principal.userId())
+                || allows(principal.grants(), secondPermission, secondContext, principal.userId())) {
             return;
         }
 
         log.warn(
-                "Access denied for user {}: neither {} nor {} satisfied for course {} in department {}",
+                "Access denied for user {}: neither {} ({}) nor {} ({}) satisfied",
                 principal.userId(),
-                Permission.COURSE_READ_SCOPED.code(),
-                Permission.COURSE_READ_DEPARTMENT.code(),
-                courseId,
-                departmentId);
+                firstPermission.code(),
+                firstContext,
+                secondPermission.code(),
+                secondContext);
         throw new ForbiddenException(DENIED_MESSAGE);
     }
 

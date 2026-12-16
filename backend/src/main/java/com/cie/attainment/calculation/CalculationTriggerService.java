@@ -1,5 +1,7 @@
 package com.cie.attainment.calculation;
 
+import com.cie.attainment.audit.AuditAction;
+import com.cie.attainment.audit.AuditService;
 import com.cie.attainment.auth.permission.AuthorizationService;
 import com.cie.attainment.auth.permission.Permission;
 import com.cie.attainment.calculation.engine.CalculationEngine;
@@ -10,7 +12,9 @@ import com.cie.attainment.calculation.engine.CalculationPolicy.CoAverageBlankRul
 import com.cie.attainment.calculation.engine.CalculationPolicy.MarkInclusionRuleType;
 import com.cie.attainment.calculation.engine.CalculationResult;
 import com.cie.attainment.calculation.engine.DefaultCalculationEngine;
+import com.cie.attainment.calculation.engine.InputHashCalculator;
 import com.cie.attainment.common.error.ConflictException;
+import com.cie.attainment.common.error.ErrorCode;
 import com.cie.attainment.common.error.NotFoundException;
 import com.cie.attainment.common.error.ValidationException;
 import com.cie.attainment.configuration.CalculationPolicyRepository;
@@ -41,6 +45,7 @@ public class CalculationTriggerService {
     private final CalculationRunRepository runs;
     private final CalculationResultRepository results;
     private final CalculationInputLoader inputLoader;
+    private final AuditService audit;
     private final CalculationEngine engine = new DefaultCalculationEngine();
 
     public CalculationTriggerService(
@@ -49,13 +54,15 @@ public class CalculationTriggerService {
             CalculationPolicyRepository policies,
             CalculationRunRepository runs,
             CalculationResultRepository results,
-            CalculationInputLoader inputLoader) {
+            CalculationInputLoader inputLoader,
+            AuditService audit) {
         this.courses = courses;
         this.authorization = authorization;
         this.policies = policies;
         this.runs = runs;
         this.results = results;
         this.inputLoader = inputLoader;
+        this.audit = audit;
     }
 
     @Transactional
@@ -67,6 +74,12 @@ public class CalculationTriggerService {
         Course course = courses.findById(institutionId, courseId)
                 .orElseThrow(() -> new NotFoundException("Course", courseId));
         authorization.requireCourse(Permission.CALCULATION_RUN, course.id(), course.departmentId());
+
+        if (runs.existsActiveRun(course.id())) {
+            throw new ConflictException(
+                    ErrorCode.CALCULATION_ALREADY_RUNNING,
+                    "A calculation run is already active for this course.");
+        }
 
         CalculationPolicyVersion policyVersion = policies.findEffectiveApproved(institutionId, LocalDate.now())
                 .orElseThrow(() -> new ConflictException(
@@ -80,20 +93,25 @@ public class CalculationTriggerService {
                     "Course is missing current academic-year/semester context required for a calculation run.");
         }
 
+        CalculationInput input = inputLoader.load(course.id(), institutionId);
+        CalculationPolicy enginePolicy = toEnginePolicy(policyVersion);
+        String inputHash = InputHashCalculator.compute(input, enginePolicy);
+        UUID supersedesRunId = runs.findCurrentOrLatestUsable(course.id())
+                .map(CalculationRun::id)
+                .orElse(null);
+
         UUID actorId = authorization.currentUserId();
         UUID runId = UUID.randomUUID();
         Instant now = Instant.now();
         CalculationRun queued = new CalculationRun(
                 runId, course.id(), policyVersion.id(), CalculationRunType.FULL,
-                CalculationRunStatus.QUEUED, false, null, null, actorId,
+                CalculationRunStatus.QUEUED, false, inputHash, supersedesRunId, actorId,
                 reason == null ? CalculationTriggerReason.MANUAL : reason,
-                null, null, null, now, null, Map.of("stage", "QUEUED"), now, now);
+                input.students().size(), null, null, now, null, Map.of("stage", "QUEUED"), now, now);
         runs.insertQueued(queued, actorId);
         runs.markRunning(runId, now, actorId);
 
         try {
-            CalculationInput input = inputLoader.load(course.id(), institutionId);
-            CalculationPolicy enginePolicy = toEnginePolicy(policyVersion);
             CalculationResult calc = engine.calculate(input, enginePolicy);
 
             List<StudentCoResultRecord> studentRows = new ArrayList<>();
@@ -125,6 +143,19 @@ public class CalculationTriggerService {
             trace.put("persistedStudentCoRows", studentRows.size());
             trace.put("persistedCourseCoRows", coRows.size());
             runs.markSucceeded(runId, Instant.now(), trace, actorId);
+
+            audit.record(
+                    AuditAction.OTHER,
+                    "calculation_runs",
+                    runId,
+                    null,
+                    Map.of(
+                            "courseId", course.id().toString(),
+                            "policyVersionId", policyVersion.id().toString(),
+                            "inputHash", calc.inputHash(),
+                            "studentCount", input.students().size(),
+                            "coCount", coRows.size()),
+                    "CALCULATION_RUN_SUCCEEDED");
 
             return runs.findById(course.id(), runId)
                     .orElseThrow(() -> new IllegalStateException("Calculation run missing after completion"));

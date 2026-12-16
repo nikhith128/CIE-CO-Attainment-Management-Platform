@@ -19,6 +19,8 @@ public interface StudentRepository {
 
     Optional<Student> findById(UUID institutionId, UUID id);
 
+    Optional<Student> findByUserId(UUID institutionId, UUID userId);
+
     Optional<Student> findByUsn(UUID institutionId, String normalizedUsn);
 
     List<Student> findByUsns(UUID institutionId, Collection<String> normalizedUsns);

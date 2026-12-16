@@ -64,8 +64,7 @@ public class CalculationResultService {
         BigDecimal directAvg = average(rows.stream().map(CourseCoAttainmentRecord::directAttainment).toList());
         BigDecimal finalAvg = average(rows.stream().map(CourseCoAttainmentRecord::finalAttainment).toList());
         long below = rows.stream()
-                .filter(r -> r.finalAttainment() != null && r.targetLevel() != null
-                        && r.finalAttainment().compareTo(r.targetLevel()) < 0)
+                .filter(r -> r.gapToTarget() != null && r.gapToTarget().compareTo(BigDecimal.ZERO) > 0)
                 .count();
         return new DashboardSnapshot(course.id(), run.id(), rows, directAvg, finalAvg, below);
     }
@@ -95,7 +94,7 @@ public class CalculationResultService {
         List<BigDecimal> present = values.stream().filter(v -> v != null).toList();
         if (present.isEmpty()) return null;
         BigDecimal sum = present.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
-        return sum.divide(BigDecimal.valueOf(present.size()), 2, java.math.RoundingMode.HALF_UP);
+        return sum.divide(BigDecimal.valueOf(present.size()), 2, java.math.RoundingMode.UP);
     }
 
     public record DashboardSnapshot(

@@ -6,13 +6,17 @@ info:
     PROVISIONAL: the contract is not final until the OpenAPI file is approved.
   version: v1
 servers:
-- url: http://localhost:51533
+- url: http://localhost:65111
   description: Generated server url
 security:
 - bearerAuth: []
 tags:
+- name: Calculations
+  description: Calculation run history and status
 - name: Outcomes
   description: Programme Outcomes (PO) and Programme Specific Outcomes (PSO)
+- name: Calculations
+  description: Policy impact preview
 - name: Users
   description: "User administration, role grants and account unlock"
 - name: Assessments
@@ -21,6 +25,8 @@ tags:
   description: Course catalogue setup
 - name: Jobs
   description: Background import and processing jobs
+- name: Surveys
+  description: "Course End Survey (CES) lifecycle, submissions, and distribution analytics"
 - name: Configuration
   description: Versioned calculation policy configuration
 - name: Audit
@@ -29,8 +35,16 @@ tags:
   description: "Departments, academic years, semesters and sections"
 - name: Academic setup
   description: "Institutions, departments, academic years, semesters and sections"
+- name: Calculations
+  description: Trigger and inspect calculation runs
+- name: Calculations
+  description: CO attainment and dashboard reads
 - name: Courses
   description: "Course catalogue, faculty assignment and outcomes"
+- name: Reporting
+  description: Immutable report snapshots and asynchronous export jobs
+- name: Action Plans
+  description: "Course action plans, corrective actions, and HOD review workflow"
 - name: Students
   description: Student master records and course roster enrollment
 - name: Marks
@@ -39,6 +53,8 @@ tags:
   description: "Sign-in, sign-out, password flows and the current user"
 - name: Jobs
   description: Asynchronous import/export job tracking and confirmation
+- name: Notifications
+  description: Self-scoped in-app notifications
 paths:
   /api/users/{userId}/roles:
     put:
@@ -66,6 +82,51 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseListRoleGrantView"
+  /api/surveys/{surveyId}:
+    get:
+      tags:
+      - Surveys
+      summary: Get survey definition and questions
+      operationId: get
+      parameters:
+      - name: surveyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseSurveyResponse"
+    put:
+      tags:
+      - Surveys
+      summary: Update a draft survey
+      operationId: update
+      parameters:
+      - name: surveyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSurveyRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseSurveyResponse"
   /api/courses/{courseId}/cos/reorder:
     put:
       tags:
@@ -237,7 +298,7 @@ paths:
       tags:
       - Assessments
       summary: Update a mutable assessment
-      operationId: update
+      operationId: update_1
       parameters:
       - name: assessmentId
         in: path
@@ -496,6 +557,83 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseListChoiceGroupResponse"
+  /api/action-plans/{planId}:
+    get:
+      tags:
+      - Action Plans
+      summary: Get an action plan with its action items
+      operationId: get_1
+      parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseActionPlanResponse"
+    put:
+      tags:
+      - Action Plans
+      summary: Update a draft or returned action plan
+      operationId: update_2
+      parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateActionPlanRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseActionPlanResponse"
+  /api/action-plans/{planId}/actions/{actionId}:
+    put:
+      tags:
+      - Action Plans
+      summary: Update an action item or record progress/outcomes on an approved plan
+      operationId: updateAction
+      parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: actionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateActionItemRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseActionPlanActionResponse"
   /api/users:
     get:
       tags:
@@ -677,6 +815,77 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseRosterImportPreview"
+  /api/surveys/{surveyId}/responses:
+    post:
+      tags:
+      - Surveys
+      summary: Submit an enrolled student's survey response
+      operationId: submitResponse
+      parameters:
+      - name: surveyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitSurveyRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseMySurveyResponse"
+  /api/surveys/{surveyId}/publish:
+    post:
+      tags:
+      - Surveys
+      summary: Publish a survey and open its response window
+      operationId: publish
+      parameters:
+      - name: surveyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublishSurveyRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseSurveyResponse"
+  /api/surveys/{surveyId}/close:
+    post:
+      tags:
+      - Surveys
+      summary: Close a published survey
+      operationId: close
+      parameters:
+      - name: surveyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseSurveyResponse"
   /api/students:
     get:
       tags:
@@ -875,6 +1084,57 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseSectionResponse"
+  /api/reports/export:
+    post:
+      tags:
+      - Reporting
+      summary: Start a report export job (XLSX or CSV)
+      operationId: startExport
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartExportRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseExportJobResponse"
+  /api/report-snapshots/{snapshotId}/status:
+    post:
+      tags:
+      - Reporting
+      summary: "Review, approve, or archive a report snapshot"
+      operationId: updateSnapshotStatus
+      parameters:
+      - name: snapshotId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSnapshotStatusRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseReportSnapshotResponse"
   /api/program-specific-outcomes:
     get:
       tags:
@@ -983,6 +1243,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseProgramOutcomeResponse"
+  /api/notifications/{notificationId}/read:
+    post:
+      tags:
+      - Notifications
+      summary: Mark one notification as read
+      operationId: markRead
+      parameters:
+      - name: notificationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseNotificationResponse"
+  /api/notifications/read-all:
+    post:
+      tags:
+      - Notifications
+      summary: Mark all unread notifications as read
+      operationId: markAllRead
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseMarkAllReadResponse"
   /api/jobs/{jobId}/cancel:
     post:
       tags:
@@ -1182,6 +1475,51 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseCourseResponse"
+  /api/courses/{courseId}/surveys:
+    get:
+      tags:
+      - Surveys
+      summary: List surveys for a course
+      operationId: listByCourse
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseListSurveyResponse"
+    post:
+      tags:
+      - Surveys
+      summary: Create a draft survey for a course
+      operationId: create_9
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSurveyRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseSurveyResponse"
   /api/courses/{courseId}/students:
     get:
       tags:
@@ -1332,6 +1670,86 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseRosterImportPreview"
+  /api/courses/{courseId}/report-snapshots:
+    get:
+      tags:
+      - Reporting
+      summary: List frozen report snapshots for a course
+      operationId: listSnapshots
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: reportType
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - INDIVIDUAL_STUDENT
+          - ASSESSMENT_MARK_SHEET
+          - CIE_SUMMARY
+          - CO_ATTAINMENT_MATRIX
+          - CO_ATTAINMENT_SUMMARY
+          - PO_PSO_ATTAINMENT
+          - SURVEY_SUMMARY
+          - ACTION_PLAN
+          - COURSE_OVERVIEW
+          - OTHER
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseReportSnapshotResponse"
+    post:
+      tags:
+      - Reporting
+      summary: Freeze an immutable report snapshot from an existing calculation run
+      operationId: freezeSnapshot
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSnapshotRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseReportSnapshotResponse"
   /api/courses/{courseId}/faculty:
     get:
       tags:
@@ -1457,7 +1875,7 @@ paths:
       tags:
       - Courses
       summary: Add a course outcome to a course
-      operationId: create_9
+      operationId: create_10
       parameters:
       - name: courseId
         in: path
@@ -1478,12 +1896,82 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseCourseOutcomeResponse"
+  /api/courses/{courseId}/calculations:
+    get:
+      tags:
+      - Calculations
+      summary: List calculation runs for a course
+      operationId: list_12
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseCalculationRunResponse"
+    post:
+      tags:
+      - Calculations
+      summary: Trigger a calculation run for a course
+      operationId: trigger
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: reason
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - MANUAL
+          - MARKS_CHANGED
+          - MAPPING_CHANGED
+          - POLICY_CHANGED
+          - SURVEY_CLOSED
+          - IMPORT
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCalculationRunResponse"
   /api/courses/{courseId}/assessments:
     get:
       tags:
       - Assessments
       summary: List assessments for a course
-      operationId: listByCourse
+      operationId: listByCourse_1
       parameters:
       - name: courseId
         in: path
@@ -1549,7 +2037,7 @@ paths:
       tags:
       - Assessments
       summary: Create an assessment under a course (optionally from template configId)
-      operationId: create_10
+      operationId: create_11
       parameters:
       - name: courseId
         in: path
@@ -1570,6 +2058,87 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseAssessmentDetailResponse"
+  /api/courses/{courseId}/action-plans:
+    get:
+      tags:
+      - Action Plans
+      summary: List action plans for a course
+      operationId: listByCourse_2
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - DRAFT
+          - SUBMITTED
+          - REVISION_REQUESTED
+          - APPROVED
+          - CLOSED
+      - name: academicYearId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseActionPlanResponse"
+    post:
+      tags:
+      - Action Plans
+      summary: Create a draft action plan for a course
+      operationId: create_12
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateActionPlanRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseActionPlanResponse"
   /api/co-po-mappings:
     get:
       tags:
@@ -1626,7 +2195,7 @@ paths:
       tags:
       - Configuration
       summary: List calculation policy versions
-      operationId: list_12
+      operationId: list_13
       parameters:
       - name: status
         in: query
@@ -1726,6 +2295,32 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseCalculationPolicyResponse"
+  /api/calculation-policies/{policyId}/impact-preview:
+    post:
+      tags:
+      - Calculations
+      summary: Preview impact of a policy against a course without persisting
+      operationId: preview_2
+      parameters:
+      - name: policyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: courseId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseMapStringObject"
   /api/calculation-policies/{policyId}/approve:
     post:
       tags:
@@ -1939,7 +2534,7 @@ paths:
       tags:
       - Assessments
       summary: Publish a DRAFT assessment
-      operationId: publish
+      operationId: publish_1
       parameters:
       - name: assessmentId
         in: path
@@ -2020,7 +2615,7 @@ paths:
       tags:
       - Assessments
       summary: List visible assessment templates
-      operationId: list_13
+      operationId: list_14
       parameters:
       - name: courseId
         in: query
@@ -2063,7 +2658,7 @@ paths:
       tags:
       - Assessments
       summary: Create a versioned assessment template
-      operationId: create_11
+      operationId: create_13
       requestBody:
         content:
           application/json:
@@ -2077,12 +2672,104 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseAssessmentTemplateResponse"
+  /api/action-plans/{planId}/submit:
+    post:
+      tags:
+      - Action Plans
+      summary: Submit an action plan for department review
+      operationId: submit_1
+      parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseActionPlanResponse"
+  /api/action-plans/{planId}/review:
+    post:
+      tags:
+      - Action Plans
+      summary: Approve or return a submitted action plan
+      operationId: review
+      parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewActionPlanRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseActionPlanResponse"
+  /api/action-plans/{planId}/close:
+    post:
+      tags:
+      - Action Plans
+      summary: Close an approved action plan
+      operationId: close_1
+      parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseActionPlanResponse"
+  /api/action-plans/{planId}/actions:
+    post:
+      tags:
+      - Action Plans
+      summary: Add a corrective action item to an editable action plan
+      operationId: addAction
+      parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddActionItemRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseActionPlanActionResponse"
   /api/academic-years:
     get:
       tags:
       - Academic setup
       summary: List academic years
-      operationId: list_14
+      operationId: list_15
       parameters:
       - name: page
         in: query
@@ -2114,7 +2801,7 @@ paths:
       tags:
       - Academic setup
       summary: Create an academic year
-      operationId: create_12
+      operationId: create_14
       requestBody:
         content:
           application/json:
@@ -2133,7 +2820,7 @@ paths:
       tags:
       - Users
       summary: Get user details and active role grants
-      operationId: get
+      operationId: get_2
       parameters:
       - name: userId
         in: path
@@ -2152,7 +2839,7 @@ paths:
       tags:
       - Users
       summary: Update user profile fields or status
-      operationId: update_1
+      operationId: update_3
       parameters:
       - name: userId
         in: path
@@ -2178,7 +2865,7 @@ paths:
       tags:
       - Students
       summary: Get student master details
-      operationId: get_1
+      operationId: get_3
       parameters:
       - name: studentId
         in: path
@@ -2197,7 +2884,7 @@ paths:
       tags:
       - Students
       summary: Update mutable student master attributes
-      operationId: update_2
+      operationId: update_4
       parameters:
       - name: studentId
         in: path
@@ -2223,7 +2910,7 @@ paths:
       tags:
       - Outcomes
       summary: Update a programme specific outcome title or statement
-      operationId: update_3
+      operationId: update_5
       parameters:
       - name: psoId
         in: path
@@ -2249,7 +2936,7 @@ paths:
       tags:
       - Outcomes
       summary: Update a programme outcome title or statement
-      operationId: update_4
+      operationId: update_6
       parameters:
       - name: poId
         in: path
@@ -2306,7 +2993,7 @@ paths:
       tags:
       - Academic setup
       summary: Get institution details
-      operationId: get_2
+      operationId: get_4
       parameters:
       - name: institutionId
         in: path
@@ -2325,7 +3012,7 @@ paths:
       tags:
       - Academic setup
       summary: Update institution profile settings
-      operationId: update_5
+      operationId: update_7
       parameters:
       - name: institutionId
         in: path
@@ -2351,7 +3038,7 @@ paths:
       tags:
       - Courses
       summary: Get course details
-      operationId: get_3
+      operationId: get_5
       parameters:
       - name: courseId
         in: path
@@ -2370,7 +3057,7 @@ paths:
       tags:
       - Courses
       summary: Update mutable course attributes
-      operationId: update_6
+      operationId: update_8
       parameters:
       - name: courseId
         in: path
@@ -2428,7 +3115,7 @@ paths:
       tags:
       - Configuration
       summary: Get a calculation policy version
-      operationId: get_4
+      operationId: get_6
       parameters:
       - name: policyId
         in: path
@@ -2468,12 +3155,179 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseCalculationPolicyResponse"
+  /api/surveys/{surveyId}/responses/me:
+    get:
+      tags:
+      - Surveys
+      summary: Check own submission status (and answers when NAMED)
+      operationId: myResponse
+      parameters:
+      - name: surveyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseMySurveyResponse"
+  /api/surveys/{surveyId}/analytics:
+    get:
+      tags:
+      - Surveys
+      summary: Get raw survey rating distributions (indirect attainment calculation
+        pending OQs)
+      operationId: analytics
+      parameters:
+      - name: surveyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseSurveyAnalytics"
+  /api/survey-templates:
+    get:
+      tags:
+      - Surveys
+      summary: List institution and default survey templates
+      operationId: listTemplates
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseListSurveyResponse"
+  /api/report-snapshots/{snapshotId}:
+    get:
+      tags:
+      - Reporting
+      summary: Get a report snapshot by id
+      operationId: getSnapshot
+      parameters:
+      - name: snapshotId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseReportSnapshotResponse"
+  /api/report-jobs/{jobId}:
+    get:
+      tags:
+      - Reporting
+      summary: Get report export job status
+      operationId: getJob
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseExportJobResponse"
+  /api/report-jobs/{jobId}/download:
+    get:
+      tags:
+      - Reporting
+      summary: Download generated export file for a completed job
+      operationId: download
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: string
+                format: byte
+  /api/notifications:
+    get:
+      tags:
+      - Notifications
+      summary: List authenticated user's notifications
+      operationId: list_16
+      parameters:
+      - name: unreadOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseNotificationResponse"
+  /api/notifications/unread-count:
+    get:
+      tags:
+      - Notifications
+      summary: Count authenticated user's unread notifications
+      operationId: unreadCount
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseUnreadCountResponse"
   /api/jobs:
     get:
       tags:
       - Jobs
       summary: List import and processing jobs in the caller's institution
-      operationId: list_15
+      operationId: list_17
       parameters:
       - name: importType
         in: query
@@ -2540,7 +3394,7 @@ paths:
       tags:
       - Jobs
       summary: Get job status and summary
-      operationId: get_5
+      operationId: get_7
       parameters:
       - name: jobId
         in: path
@@ -2555,12 +3409,178 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseJobResponse"
+  /api/departments/{departmentId}/action-plans:
+    get:
+      tags:
+      - Action Plans
+      summary: List department action plans (HOD review queue)
+      operationId: listByDepartment
+      parameters:
+      - name: departmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - DRAFT
+          - SUBMITTED
+          - REVISION_REQUESTED
+          - APPROVED
+          - CLOSED
+      - name: academicYearId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseActionPlanResponse"
+  /api/courses/{courseId}/dashboard:
+    get:
+      tags:
+      - Calculations
+      summary: Course attainment dashboard (defaults to current run)
+      operationId: dashboard
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: runId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCourseDashboardResponse"
+  /api/courses/{courseId}/co-attainment:
+    get:
+      tags:
+      - Calculations
+      summary: List CO attainment for a course run (defaults to current run)
+      operationId: coAttainment
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: runId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseListCourseCoAttainmentResponse"
+  /api/courses/{courseId}/co-attainment/{coId}/drilldown:
+    get:
+      tags:
+      - Calculations
+      summary: Drill down to student CO results for a CO
+      operationId: drilldown
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: coId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: runId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseListStudentCoResultResponse"
+  /api/courses/{courseId}/calculations/{runId}:
+    get:
+      tags:
+      - Calculations
+      summary: Get a calculation run by id
+      operationId: get_8
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: runId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCalculationRunResponse"
   /api/audit-logs:
     get:
       tags:
       - Audit
       summary: Query audit trail entries within authorized scope
-      operationId: list_16
+      operationId: list_18
       parameters:
       - name: departmentId
         in: query
@@ -2794,6 +3814,173 @@ components:
         assignedAt:
           type: string
           format: date-time
+    SurveyQuestionRequest:
+      type: object
+      properties:
+        sequenceNo:
+          type: integer
+          format: int32
+          minimum: 1
+        questionText:
+          type: string
+          minLength: 1
+        questionType:
+          type: string
+          enum:
+          - RATING
+          - TEXT
+          - MCQ
+          - YES_NO
+        courseOutcomeId:
+          type: string
+          format: uuid
+        options:
+          type: array
+          items:
+            type: string
+        required:
+          type: boolean
+        countedRatingValues:
+          type: array
+          items:
+            type: integer
+            format: int32
+        includeInAttainment:
+          type: boolean
+    UpdateSurveyRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        anonymityMode:
+          type: string
+          enum:
+          - NAMED
+          - ANONYMOUS
+        ratingScale:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              type: object
+        opensAt:
+          type: string
+          format: date-time
+        closesAt:
+          type: string
+          format: date-time
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SurveyQuestionRequest"
+    ApiResponseSurveyResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SurveyResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    SurveyQuestionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sequenceNo:
+          type: integer
+          format: int32
+        questionText:
+          type: string
+        questionType:
+          type: string
+          enum:
+          - RATING
+          - TEXT
+          - MCQ
+          - YES_NO
+        courseOutcomeId:
+          type: string
+          format: uuid
+        options:
+          type: array
+          items:
+            type: string
+        required:
+          type: boolean
+        countedRatingValues:
+          type: array
+          items:
+            type: integer
+            format: int32
+        includeInAttainment:
+          type: boolean
+    SurveyResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        parentTemplateId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        sectionId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        versionNo:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - CLOSED
+          - ARCHIVED
+        anonymityMode:
+          type: string
+          enum:
+          - NAMED
+          - ANONYMOUS
+        ratingScale:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              type: object
+        opensAt:
+          type: string
+          format: date-time
+        closesAt:
+          type: string
+          format: date-time
+        isDefault:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SurveyQuestionResponse"
     Item:
       type: object
       properties:
@@ -3522,6 +4709,202 @@ components:
         updatedAt:
           type: string
           format: date-time
+    UpdateActionPlanRequest:
+      type: object
+      properties:
+        semesterId:
+          type: string
+          format: uuid
+        courseOutcomeId:
+          type: string
+          format: uuid
+        programOutcomeId:
+          type: string
+          format: uuid
+        previousPlanId:
+          type: string
+          format: uuid
+        calculationRunId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+        targetValue:
+          type: number
+        attainedValue:
+          type: number
+        observation:
+          type: string
+        aiGenerated:
+          type: boolean
+        sourceMetrics:
+          type: object
+          additionalProperties:
+            type: object
+        aiMetadata:
+          type: object
+          additionalProperties:
+            type: object
+    ActionPlanActionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        actionPlanId:
+          type: string
+          format: uuid
+        sequenceNo:
+          type: integer
+          format: int32
+        actionText:
+          type: string
+        ownerUserId:
+          type: string
+          format: uuid
+        dueDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+          - PENDING
+          - IN_PROGRESS
+          - COMPLETED
+          - CANCELLED
+        actionTaken:
+          type: string
+        changeObserved:
+          type: string
+        completedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ActionPlanResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        institutionId:
+          type: string
+          format: uuid
+        departmentId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        courseOutcomeId:
+          type: string
+          format: uuid
+        programOutcomeId:
+          type: string
+          format: uuid
+        previousPlanId:
+          type: string
+          format: uuid
+        calculationRunId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        targetValue:
+          type: number
+        attainedValue:
+          type: number
+        gapValue:
+          type: number
+        observation:
+          type: string
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - SUBMITTED
+          - REVISION_REQUESTED
+          - APPROVED
+          - CLOSED
+        authorUserId:
+          type: string
+          format: uuid
+        reviewerUserId:
+          type: string
+          format: uuid
+        reviewedAt:
+          type: string
+          format: date-time
+        reviewComments:
+          type: string
+        aiGenerated:
+          type: boolean
+        sourceMetrics:
+          type: object
+          additionalProperties:
+            type: object
+        aiMetadata:
+          type: object
+          additionalProperties:
+            type: object
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        actions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActionPlanActionResponse"
+    ApiResponseActionPlanResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ActionPlanResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    UpdateActionItemRequest:
+      type: object
+      properties:
+        actionText:
+          type: string
+          minLength: 1
+        ownerUserId:
+          type: string
+          format: uuid
+        dueDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+          - PENDING
+          - IN_PROGRESS
+          - COMPLETED
+          - CANCELLED
+        actionTaken:
+          type: string
+        changeObserved:
+          type: string
+    ApiResponseActionPlanActionResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ActionPlanActionResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
     CreateUserRequest:
       type: object
       properties:
@@ -3674,6 +5057,90 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RosterImportIssue"
+    AnswerRequest:
+      type: object
+      properties:
+        questionId:
+          type: string
+          format: uuid
+        ratingValue:
+          type: integer
+          format: int32
+        textValue:
+          type: string
+        choiceValue:
+          type: string
+      required:
+      - questionId
+    SubmitSurveyRequest:
+      type: object
+      properties:
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnswerRequest"
+          minItems: 1
+    ApiResponseMySurveyResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/MySurveyResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    MySurveyResponse:
+      type: object
+      properties:
+        surveyId:
+          type: string
+          format: uuid
+        submitted:
+          type: boolean
+        anonymityMode:
+          type: string
+          enum:
+          - NAMED
+          - ANONYMOUS
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/SurveyResponseAnswer"
+    SurveyResponseAnswer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        templateId:
+          type: string
+          format: uuid
+        surveyQuestionId:
+          type: string
+          format: uuid
+        submissionId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        ratingValue:
+          type: integer
+          format: int32
+        textValue:
+          type: string
+        choiceValue:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+    PublishSurveyRequest:
+      type: object
+      properties:
+        opensAt:
+          type: string
+          format: date-time
+        closesAt:
+          type: string
+          format: date-time
     CreateStudentRequest:
       type: object
       properties:
@@ -3857,6 +5324,193 @@ components:
         updatedAt:
           type: string
           format: date-time
+    StartExportRequest:
+      type: object
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        reportType:
+          type: string
+          enum:
+          - INDIVIDUAL_STUDENT
+          - ASSESSMENT_MARK_SHEET
+          - CIE_SUMMARY
+          - CO_ATTAINMENT_MATRIX
+          - CO_ATTAINMENT_SUMMARY
+          - PO_PSO_ATTAINMENT
+          - SURVEY_SUMMARY
+          - ACTION_PLAN
+          - COURSE_OVERVIEW
+          - OTHER
+        format:
+          type: string
+          enum:
+          - XLSX
+          - CSV
+        reportSnapshotId:
+          type: string
+          format: uuid
+        calculationRunId:
+          type: string
+          format: uuid
+      required:
+      - courseId
+      - format
+    ApiResponseExportJobResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ExportJobResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    ExportJobResponse:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        reportSnapshotId:
+          type: string
+          format: uuid
+        reportType:
+          type: string
+          enum:
+          - INDIVIDUAL_STUDENT
+          - ASSESSMENT_MARK_SHEET
+          - CIE_SUMMARY
+          - CO_ATTAINMENT_MATRIX
+          - CO_ATTAINMENT_SUMMARY
+          - PO_PSO_ATTAINMENT
+          - SURVEY_SUMMARY
+          - ACTION_PLAN
+          - COURSE_OVERVIEW
+          - OTHER
+        scopeType:
+          type: string
+        format:
+          type: string
+          enum:
+          - XLSX
+          - CSV
+        status:
+          type: string
+          enum:
+          - QUEUED
+          - RUNNING
+          - SUCCEEDED
+          - FAILED
+          - CANCELLED
+        progress:
+          type: integer
+          format: int32
+        fileName:
+          type: string
+        fileHash:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        errorCode:
+          type: string
+        errorMessage:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+    UpdateSnapshotStatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - GENERATED
+          - REVIEWED
+          - APPROVED
+          - ARCHIVED
+      required:
+      - status
+    ApiResponseReportSnapshotResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ReportSnapshotResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    ReportSnapshotResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        policyVersionId:
+          type: string
+          format: uuid
+        calculationRunId:
+          type: string
+          format: uuid
+        reportType:
+          type: string
+          enum:
+          - INDIVIDUAL_STUDENT
+          - ASSESSMENT_MARK_SHEET
+          - CIE_SUMMARY
+          - CO_ATTAINMENT_MATRIX
+          - CO_ATTAINMENT_SUMMARY
+          - PO_PSO_ATTAINMENT
+          - SURVEY_SUMMARY
+          - ACTION_PLAN
+          - COURSE_OVERVIEW
+          - OTHER
+        versionNo:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - GENERATED
+          - REVIEWED
+          - APPROVED
+          - ARCHIVED
+        reportData:
+          type: object
+          additionalProperties:
+            type: object
+        mappingsUsed:
+          type: object
+          additionalProperties:
+            type: object
+        policyUsed:
+          type: object
+          additionalProperties:
+            type: object
+        generatedBy:
+          type: string
+          format: uuid
+        generatedAt:
+          type: string
+          format: date-time
+        archivedAt:
+          type: string
+          format: date-time
     CreateProgramSpecificOutcomeRequest:
       type: object
       properties:
@@ -3948,6 +5602,51 @@ components:
         updatedAt:
           type: string
           format: date-time
+    ApiResponseNotificationResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/NotificationResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    NotificationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          type: string
+          format: uuid
+        read:
+          type: boolean
+        readAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    ApiResponseMarkAllReadResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/MarkAllReadResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    MarkAllReadResponse:
+      type: object
+      properties:
+        markedRead:
+          type: integer
+          format: int32
     ApiResponseJobResponse:
       type: object
       properties:
@@ -4164,6 +5863,49 @@ components:
         updatedAt:
           type: string
           format: date-time
+    CreateSurveyRequest:
+      type: object
+      properties:
+        parentTemplateId:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        sectionId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        anonymityMode:
+          type: string
+          enum:
+          - NAMED
+          - ANONYMOUS
+        ratingScale:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              type: object
+        opensAt:
+          type: string
+          format: date-time
+        closesAt:
+          type: string
+          format: date-time
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SurveyQuestionRequest"
+      required:
+      - academicYearId
     EnrollStudentRequest:
       type: object
       properties:
@@ -4246,6 +5988,27 @@ components:
         updatedAt:
           type: string
           format: date-time
+    CreateSnapshotRequest:
+      type: object
+      properties:
+        reportType:
+          type: string
+          enum:
+          - INDIVIDUAL_STUDENT
+          - ASSESSMENT_MARK_SHEET
+          - CIE_SUMMARY
+          - CO_ATTAINMENT_MATRIX
+          - CO_ATTAINMENT_SUMMARY
+          - PO_PSO_ATTAINMENT
+          - SURVEY_SUMMARY
+          - ACTION_PLAN
+          - COURSE_OVERVIEW
+          - OTHER
+        calculationRunId:
+          type: string
+          format: uuid
+      required:
+      - reportType
     AssignCourseFacultyRequest:
       type: object
       properties:
@@ -4331,6 +6094,83 @@ components:
           $ref: "#/components/schemas/CourseOutcomeResponse"
         meta:
           $ref: "#/components/schemas/Meta"
+    ApiResponseCalculationRunResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CalculationRunResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    CalculationRunResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        policyVersionId:
+          type: string
+          format: uuid
+        runType:
+          type: string
+          enum:
+          - FULL
+          - CO_ONLY
+          - PO_ONLY
+          - RECALCULATION
+        status:
+          type: string
+          enum:
+          - QUEUED
+          - RUNNING
+          - SUCCEEDED
+          - FAILED
+          - STALE
+          - SUPERSEDED
+        isCurrent:
+          type: boolean
+        inputHash:
+          type: string
+        supersedesRunId:
+          type: string
+          format: uuid
+        triggeredBy:
+          type: string
+          format: uuid
+        triggerReason:
+          type: string
+          enum:
+          - MANUAL
+          - MARKS_CHANGED
+          - MAPPING_CHANGED
+          - POLICY_CHANGED
+          - SURVEY_CLOSED
+          - IMPORT
+        studentCount:
+          type: integer
+          format: int32
+        errorCode:
+          type: string
+        errorMessage:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        traceJson:
+          type: object
+          additionalProperties:
+            type: object
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
     CreateAssessmentRequest:
       type: object
       properties:
@@ -4404,6 +6244,48 @@ components:
             $ref: "#/components/schemas/QuestionCoMappingResponse"
         coverage:
           $ref: "#/components/schemas/CoMappingCoverage"
+    CreateActionPlanRequest:
+      type: object
+      properties:
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        courseOutcomeId:
+          type: string
+          format: uuid
+        programOutcomeId:
+          type: string
+          format: uuid
+        previousPlanId:
+          type: string
+          format: uuid
+        calculationRunId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+        targetValue:
+          type: number
+        attainedValue:
+          type: number
+        observation:
+          type: string
+        aiGenerated:
+          type: boolean
+        sourceMetrics:
+          type: object
+          additionalProperties:
+            type: object
+        aiMetadata:
+          type: object
+          additionalProperties:
+            type: object
+      required:
+      - academicYearId
     CreateCalculationPolicyRequest:
       type: object
       properties:
@@ -4936,6 +6818,45 @@ components:
         updatedAt:
           type: string
           format: date-time
+    ReviewActionPlanRequest:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+          - APPROVED
+          - RETURNED
+        comments:
+          type: string
+      required:
+      - decision
+    AddActionItemRequest:
+      type: object
+      properties:
+        sequenceNo:
+          type: integer
+          format: int32
+          minimum: 1
+        actionText:
+          type: string
+          minLength: 1
+        ownerUserId:
+          type: string
+          format: uuid
+        dueDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+          - PENDING
+          - IN_PROGRESS
+          - COMPLETED
+          - CANCELLED
+        actionTaken:
+          type: string
+        changeObserved:
+          type: string
     CreateAcademicYearRequest:
       type: object
       properties:
@@ -5293,6 +7214,85 @@ components:
           $ref: "#/components/schemas/PageMeta"
         meta:
           $ref: "#/components/schemas/Meta"
+    ApiResponseSurveyAnalytics:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SurveyAnalytics"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    QuestionDistribution:
+      type: object
+      properties:
+        questionId:
+          type: string
+          format: uuid
+        sequenceNo:
+          type: integer
+          format: int32
+        questionText:
+          type: string
+        questionType:
+          type: string
+          enum:
+          - RATING
+          - TEXT
+          - MCQ
+          - YES_NO
+        courseOutcomeId:
+          type: string
+          format: uuid
+        ratingCounts:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        totalResponses:
+          type: integer
+          format: int64
+    SurveyAnalytics:
+      type: object
+      properties:
+        surveyId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - CLOSED
+          - ARCHIVED
+        respondentCount:
+          type: integer
+          format: int64
+        enrolledCount:
+          type: integer
+          format: int64
+        responseRatePercent:
+          type: number
+        indirectAttainmentStatus:
+          type: string
+        indirectPercent:
+          type: number
+        indirectLevel:
+          type: number
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuestionDistribution"
+    ApiResponseListSurveyResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SurveyResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
     PageResponseStudentResponse:
       type: object
       properties:
@@ -5348,6 +7348,30 @@ components:
           $ref: "#/components/schemas/PageMeta"
         meta:
           $ref: "#/components/schemas/Meta"
+    PageResponseNotificationResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    ApiResponseUnreadCountResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/UnreadCountResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    UnreadCountResponse:
+      type: object
+      properties:
+        unreadCount:
+          type: integer
+          format: int64
     PageResponseJobResponse:
       type: object
       properties:
@@ -5381,6 +7405,17 @@ components:
           $ref: "#/components/schemas/PageMeta"
         meta:
           $ref: "#/components/schemas/Meta"
+    PageResponseActionPlanResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActionPlanResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
     PageResponseCourseResponse:
       type: object
       properties:
@@ -5403,6 +7438,17 @@ components:
           $ref: "#/components/schemas/PageMeta"
         meta:
           $ref: "#/components/schemas/Meta"
+    PageResponseReportSnapshotResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportSnapshotResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
     PageResponseCourseFacultyResponse:
       type: object
       properties:
@@ -5414,6 +7460,98 @@ components:
           $ref: "#/components/schemas/PageMeta"
         meta:
           $ref: "#/components/schemas/Meta"
+    ApiResponseCourseDashboardResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CourseDashboardResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    CourseCoAttainmentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        calculationRunId:
+          type: string
+          format: uuid
+        policyVersionId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        courseOutcomeId:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        coNumber:
+          type: integer
+          format: int32
+        coCode:
+          type: string
+        targetLevel:
+          type: number
+        formativePercent:
+          type: number
+        formativeLevel:
+          type: number
+        summativePercent:
+          type: number
+        summativeLevel:
+          type: number
+        directAttainment:
+          type: number
+        indirectPercent:
+          type: number
+        indirectLevel:
+          type: number
+        finalAttainment:
+          type: number
+        studentsCounted:
+          type: integer
+          format: int32
+        studentsMeetingTarget:
+          type: integer
+          format: int32
+        gapToTarget:
+          type: number
+        calculationTrace:
+          type: object
+          additionalProperties:
+            type: object
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CourseDashboardResponse:
+      type: object
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        calculationRunId:
+          type: string
+          format: uuid
+        outcomes:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourseCoAttainmentResponse"
+        averageDirectAttainment:
+          type: number
+        averageFinalAttainment:
+          type: number
+        cosBelowTarget:
+          type: integer
+          format: int64
     PageResponseCourseOutcomeResponse:
       type: object
       properties:
@@ -5421,6 +7559,83 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CourseOutcomeResponse"
+        page:
+          $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    ApiResponseListCourseCoAttainmentResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourseCoAttainmentResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    ApiResponseListStudentCoResultResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/StudentCoResultResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    StudentCoResultResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        calculationRunId:
+          type: string
+          format: uuid
+        policyVersionId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        courseOutcomeId:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        semesterId:
+          type: string
+          format: uuid
+        earnedMarks:
+          type: number
+        maxMarks:
+          type: number
+        percentageExact:
+          type: number
+        percentage:
+          type: number
+        mappedQuestionCount:
+          type: integer
+          format: int32
+        explanation:
+          type: object
+          additionalProperties:
+            type: object
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    PageResponseCalculationRunResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CalculationRunResponse"
         page:
           $ref: "#/components/schemas/PageMeta"
         meta:

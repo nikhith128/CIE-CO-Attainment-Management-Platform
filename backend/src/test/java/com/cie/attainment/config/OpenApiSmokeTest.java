@@ -51,12 +51,20 @@ class OpenApiSmokeTest {
                 "/api/courses/{courseId}/dashboard",
                 "/api/calculation-policies/{policyId}/impact-preview",
                 "/api/assessments/{assessmentId}/marks",
-                "/api/courses/{courseId}/attendance");
+                "/api/courses/{courseId}/attendance",
+                "/api/notifications",
+                "/api/courses/{courseId}/action-plans",
+                "/api/action-plans/{planId}/submit",
+                "/api/action-plans/{planId}/review",
+                "/api/courses/{courseId}/report-snapshots",
+                "/api/reports/export",
+                "/api/report-jobs/{jobId}/download",
+                "/api/courses/{courseId}/surveys",
+                "/api/surveys/{surveyId}/publish",
+                "/api/surveys/{surveyId}/responses",
+                "/api/surveys/{surveyId}/analytics");
 
-        assertThat(paths).noneMatch(path ->
-                path.contains("surveys")
-                        || path.contains("action-plans")
-                        || path.matches(".*/po-attainment.*"));
+        assertThat(paths).noneMatch(path -> path.matches(".*/po-attainment.*"));
     }
 
     @Test

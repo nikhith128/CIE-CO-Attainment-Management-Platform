@@ -77,6 +77,8 @@ public class JdbcCalculationInputLoader implements CalculationInputLoader {
                 JOIN students s ON s.id = e.student_id
                 WHERE e.course_id = :courseId AND e.academic_year_id = :academicYearId AND e.semester_id = :semesterId
                   AND e.status = 'ACTIVE'
+                  AND e.deleted_at IS NULL
+                  AND s.deleted_at IS NULL
                 ORDER BY s.usn, e.student_id
                 """;
         return jdbc.query(sql, new MapSqlParameterSource("courseId", courseId)
@@ -87,9 +89,11 @@ public class JdbcCalculationInputLoader implements CalculationInputLoader {
 
     private List<AssessmentInput> loadAssessments(UUID courseId, UUID academicYearId, UUID semesterId) {
         StringBuilder sql = new StringBuilder("""
-                SELECT id, name, assessment_type, assessment_category, max_marks
+                SELECT id, assessment_name, assessment_type, assessment_category, max_marks
                 FROM assessments
-                WHERE course_id = :courseId AND is_published = true
+                WHERE course_id = :courseId
+                  AND status IN ('PUBLISHED', 'LOCKED')
+                  AND deleted_at IS NULL
                 """);
         MapSqlParameterSource params = new MapSqlParameterSource("courseId", courseId);
         if (academicYearId != null) {
@@ -103,7 +107,7 @@ public class JdbcCalculationInputLoader implements CalculationInputLoader {
         sql.append(" ORDER BY created_at, id");
         List<AssessmentRow> rows = jdbc.query(sql.toString(), params, (rs, n) -> new AssessmentRow(
                 rs.getObject("id", UUID.class),
-                rs.getString("name"),
+                rs.getString("assessment_name"),
                 rs.getString("assessment_type"),
                 rs.getString("assessment_category"),
                 rs.getBigDecimal("max_marks")));
@@ -121,15 +125,15 @@ public class JdbcCalculationInputLoader implements CalculationInputLoader {
 
     private List<ChoiceGroupInput> loadChoiceGroups(UUID assessmentId) {
         String sql = """
-                SELECT id, group_name, selection_rule, pick_count, display_order
+                SELECT id, group_name, selection_rule, pick_count, group_no
                 FROM question_choice_groups
-                WHERE assessment_id = :assessmentId
-                ORDER BY display_order, id
+                WHERE assessment_id = :assessmentId AND deleted_at IS NULL
+                ORDER BY group_no, id
                 """;
         return jdbc.query(sql, new MapSqlParameterSource("assessmentId", assessmentId), (rs, n) ->
                 new ChoiceGroupInput(
                         rs.getObject("id", UUID.class),
-                        rs.getInt("display_order"),
+                        rs.getInt("group_no"),
                         rs.getString("group_name"),
                         mapSelectionRule(rs.getString("selection_rule")),
                         (Integer) rs.getObject("pick_count"),
@@ -138,19 +142,19 @@ public class JdbcCalculationInputLoader implements CalculationInputLoader {
 
     private List<QuestionInput> loadQuestions(UUID assessmentId) {
         String sql = """
-                SELECT id, question_label, question_number, max_marks, choice_group_id, option_key, is_exempt_from_mapping
+                SELECT id, question_label, sequence_no, max_marks, choice_group_id, option_key
                 FROM assessment_questions
-                WHERE assessment_id = :assessmentId
-                ORDER BY question_number, id
+                WHERE assessment_id = :assessmentId AND deleted_at IS NULL
+                ORDER BY sequence_no, id
                 """;
         List<QuestionRow> qRows = jdbc.query(sql, new MapSqlParameterSource("assessmentId", assessmentId), (rs, n) -> new QuestionRow(
                 rs.getObject("id", UUID.class),
                 rs.getString("question_label"),
-                rs.getInt("question_number"),
+                rs.getInt("sequence_no"),
                 rs.getBigDecimal("max_marks"),
                 rs.getObject("choice_group_id", UUID.class),
                 rs.getString("option_key"),
-                rs.getBoolean("is_exempt_from_mapping")));
+                false));
 
         Map<UUID, List<QuestionCoMappingInput>> mappings = loadMappingsForAssessment(assessmentId);
         List<QuestionInput> result = new ArrayList<>();
@@ -164,10 +168,12 @@ public class JdbcCalculationInputLoader implements CalculationInputLoader {
 
     private Map<UUID, List<QuestionCoMappingInput>> loadMappingsForAssessment(UUID assessmentId) {
         String sql = """
-                SELECT qcm.id, qcm.question_id, qcm.course_outcome_id, qcm.weight
+                SELECT qcm.id, qcm.question_id, qcm.course_outcome_id, qcm.mapping_weight
                 FROM question_co_mapping qcm
                 JOIN assessment_questions aq ON aq.id = qcm.question_id
-                WHERE aq.assessment_id = :assessmentId AND qcm.superseded_at IS NULL
+                WHERE aq.assessment_id = :assessmentId
+                  AND aq.deleted_at IS NULL
+                  AND qcm.superseded_at IS NULL
                 """;
         List<Map<String, Object>> rows = jdbc.queryForList(sql, new MapSqlParameterSource("assessmentId", assessmentId));
         Map<UUID, List<QuestionCoMappingInput>> map = new HashMap<>();
@@ -175,7 +181,7 @@ public class JdbcCalculationInputLoader implements CalculationInputLoader {
             UUID mappingId = (UUID) r.get("id");
             UUID qid = (UUID) r.get("question_id");
             UUID coId = (UUID) r.get("course_outcome_id");
-            java.math.BigDecimal weight = (java.math.BigDecimal) r.get("weight");
+            java.math.BigDecimal weight = (java.math.BigDecimal) r.get("mapping_weight");
             map.computeIfAbsent(qid, k -> new ArrayList<>()).add(new QuestionCoMappingInput(mappingId, coId, weight));
         }
         return map;
@@ -183,18 +189,21 @@ public class JdbcCalculationInputLoader implements CalculationInputLoader {
 
     private List<StudentMarkInput> loadMarks(UUID courseId) {
         String sql = """
-                SELECT sm.student_id, sm.assessment_id, sm.question_id, sm.marks_obtained, sm.status
+                SELECT sm.student_id, sm.assessment_id, sm.question_id, sm.obtained_marks, sm.mark_status
                 FROM student_marks sm
                 JOIN assessment_questions aq ON aq.id = sm.question_id
                 JOIN assessments a ON a.id = sm.assessment_id
                 WHERE a.course_id = :courseId
+                  AND a.deleted_at IS NULL
+                  AND aq.deleted_at IS NULL
+                  AND sm.deleted_at IS NULL
                 """;
         return jdbc.query(sql, new MapSqlParameterSource("courseId", courseId), (rs, n) -> new StudentMarkInput(
                 rs.getObject("student_id", UUID.class),
                 rs.getObject("assessment_id", UUID.class),
                 rs.getObject("question_id", UUID.class),
-                mapMarkStatus(rs.getString("status")),
-                rs.getBigDecimal("marks_obtained")));
+                mapMarkStatus(rs.getString("mark_status")),
+                rs.getBigDecimal("obtained_marks")));
     }
 
     private List<AttendanceInput> loadAttendance(UUID courseId, UUID academicYearId, UUID semesterId) {

@@ -95,6 +95,16 @@ public class JdbcStudentRepository implements StudentRepository {
     }
 
     @Override
+    public Optional<Student> findByUserId(UUID institutionId, UUID userId) {
+        List<Student> rows = jdbc.query(
+                "SELECT " + COLUMNS + " FROM students"
+                        + " WHERE institution_id = :institutionId AND user_id = :userId AND deleted_at IS NULL",
+                new MapSqlParameterSource("institutionId", institutionId).addValue("userId", userId),
+                ROW_MAPPER);
+        return rows.stream().findFirst();
+    }
+
+    @Override
     public Optional<Student> findByUsn(UUID institutionId, String normalizedUsn) {
         List<Student> rows = jdbc.query(
                 "SELECT " + COLUMNS + " FROM students"
