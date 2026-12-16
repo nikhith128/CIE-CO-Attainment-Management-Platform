@@ -18,6 +18,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +37,7 @@ public class ExportJobService {
     private final AuthorizationService authorization;
     private final AuditService audit;
     private final Clock clock;
+    private final boolean requireApprovalForExport;
 
     public ExportJobService(
             ExportJobRepository jobs,
@@ -45,6 +48,20 @@ public class ExportJobService {
             AuthorizationService authorization,
             AuditService audit,
             Clock clock) {
+        this(jobs, snapshotService, exporter, storage, courses, authorization, audit, clock, true);
+    }
+
+    @Autowired
+    public ExportJobService(
+            ExportJobRepository jobs,
+            ReportSnapshotService snapshotService,
+            ReportExporter exporter,
+            ObjectStorage storage,
+            CourseRepository courses,
+            AuthorizationService authorization,
+            AuditService audit,
+            Clock clock,
+            @Value("${app.features.require-report-approval-for-export:true}") boolean requireApprovalForExport) {
         this.jobs = jobs;
         this.snapshotService = snapshotService;
         this.exporter = exporter;
@@ -53,6 +70,7 @@ public class ExportJobService {
         this.authorization = authorization;
         this.audit = audit;
         this.clock = clock;
+        this.requireApprovalForExport = requireApprovalForExport;
     }
 
     public record DownloadedExport(String fileName, ExportFormat format, byte[] content) {
@@ -86,9 +104,23 @@ public class ExportJobService {
             }
         }
 
-        ReportSnapshot snapshot = snapshotId != null
-                ? snapshotService.get(snapshotId)
-                : snapshotService.freezeCourseSnapshot(course.id(), reportType, calculationRunId);
+        ReportSnapshot snapshot;
+        if (requireApprovalForExport) {
+            if (snapshotId == null) {
+                throw new ConflictException(
+                        "Report export requires an APPROVED reportSnapshotId (HOD approval gate [PROVISIONAL OQ-14]).");
+            }
+            snapshot = snapshotService.get(snapshotId);
+            if (snapshot.status() != ReportSnapshotStatus.APPROVED) {
+                throw new ConflictException(
+                        "Report snapshot must be APPROVED by HOD before export (current status: "
+                                + snapshot.status() + ") [PROVISIONAL OQ-14].");
+            }
+        } else {
+            snapshot = snapshotId != null
+                    ? snapshotService.get(snapshotId)
+                    : snapshotService.freezeCourseSnapshot(course.id(), reportType, calculationRunId);
+        }
 
         if (!course.id().equals(snapshot.courseId())) {
             throw new ValidationException("reportSnapshotId", "Snapshot does not belong to the specified course.");

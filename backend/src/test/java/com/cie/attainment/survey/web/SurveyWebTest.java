@@ -188,7 +188,7 @@ class SurveyWebTest {
                 JsonNode.class);
         assertThat(stuAnalytics.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
 
-        // Faculty gets raw distribution + explicit PENDING_OQ status
+        // Faculty gets raw distribution + [PROVISIONAL] indirect computation (100% response >= 50%)
         when(surveys.countRespondents(SURVEY_ID)).thenReturn(1L);
         when(enrollments.findEnrolledStudentIds(COURSE_ID, YEAR_ID, SEM_ID)).thenReturn(Set.of(STUDENT_ID));
         when(surveys.countRatingDistribution(SURVEY_ID)).thenReturn(Map.of(Q1_ID, Map.of(3, 1L)));
@@ -200,8 +200,11 @@ class SurveyWebTest {
                 JsonNode.class);
         assertThat(analytics.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(analytics.getBody().path("data").path("indirectAttainmentStatus").asText())
-                .isEqualTo("PENDING_OQ_04_06_25");
-        assertThat(analytics.getBody().path("data").path("indirectLevel").isNull()).isTrue();
+                .isEqualTo("PROVISIONAL_COMPUTED");
+        assertThat(analytics.getBody().path("data").path("indirectPercent").decimalValue())
+                .isEqualByComparingTo("75.00");
+        assertThat(analytics.getBody().path("data").path("indirectLevel").decimalValue())
+                .isEqualByComparingTo("3");
     }
 
     private HttpHeaders authHeaders(UUID userId) {

@@ -19,7 +19,9 @@ public record CalculationInput(
         List<AssessmentInput> assessments,
         List<StudentMarkInput> marks,
         List<AttendanceInput> attendance,
-        SurveyInput survey) {
+        SurveyInput survey,
+        CieSchemeInput cieScheme,
+        List<PoPsoMappingInput> poPsoMappings) {
 
     public CalculationInput {
         Objects.requireNonNull(courseId, "courseId is required");
@@ -28,6 +30,18 @@ public record CalculationInput(
         assessments = assessments == null ? List.of() : List.copyOf(assessments);
         marks = marks == null ? List.of() : List.copyOf(marks);
         attendance = attendance == null ? List.of() : List.copyOf(attendance);
+        poPsoMappings = poPsoMappings == null ? List.of() : List.copyOf(poPsoMappings);
+    }
+
+    public CalculationInput(
+            UUID courseId,
+            List<CourseOutcomeInput> courseOutcomes,
+            List<StudentInput> students,
+            List<AssessmentInput> assessments,
+            List<StudentMarkInput> marks,
+            List<AttendanceInput> attendance,
+            SurveyInput survey) {
+        this(courseId, courseOutcomes, students, assessments, marks, attendance, survey, null, List.of());
     }
 
     public record CourseOutcomeInput(
@@ -67,6 +81,7 @@ public record CalculationInput(
             UUID assessmentId,
             String assessmentName,
             String assessmentType,
+            String componentLabel,
             AssessmentCategoryType assessmentCategory,
             BigDecimal maxMarks,
             List<ChoiceGroupInput> choiceGroups,
@@ -75,6 +90,17 @@ public record CalculationInput(
         public AssessmentInput {
             choiceGroups = choiceGroups == null ? List.of() : List.copyOf(choiceGroups);
             questions = questions == null ? List.of() : List.copyOf(questions);
+        }
+
+        public AssessmentInput(
+                UUID assessmentId,
+                String assessmentName,
+                String assessmentType,
+                AssessmentCategoryType assessmentCategory,
+                BigDecimal maxMarks,
+                List<ChoiceGroupInput> choiceGroups,
+                List<QuestionInput> questions) {
+            this(assessmentId, assessmentName, assessmentType, null, assessmentCategory, maxMarks, choiceGroups, questions);
         }
     }
 
@@ -155,5 +181,19 @@ public record CalculationInput(
     public record SurveyCoLink(
             UUID courseOutcomeId,
             BigDecimal weight) {
+    }
+
+    public enum PoPsoTargetType {
+        PO,
+        PSO
+    }
+
+    public record PoPsoMappingInput(
+            UUID mappingId,
+            UUID courseOutcomeId,
+            PoPsoTargetType targetType,
+            UUID targetId,
+            String targetCode,
+            int strength) {
     }
 }

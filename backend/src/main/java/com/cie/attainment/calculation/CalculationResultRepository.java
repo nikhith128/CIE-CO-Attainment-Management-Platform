@@ -16,5 +16,19 @@ public interface CalculationResultRepository {
 
     List<StudentCoResultRecord> findStudentCoResults(UUID courseId, UUID runId, UUID courseOutcomeId);
 
+    default void insertStudentCieResults(List<StudentCieResultRecord> rows) {
+    }
+
+    default List<StudentCieResultRecord> findStudentCieResultsByRun(UUID courseId, UUID runId) {
+        return List.of();
+    }
+
+    default void insertPoPsoResults(List<PoPsoResultRecord> rows) {
+    }
+
+    default List<PoPsoResultRecord> findPoPsoResultsByRun(UUID courseId, UUID runId) {
+        return List.of();
+    }
+
     Optional<CourseContext> findCourseContext(UUID courseId);
 }

@@ -95,8 +95,7 @@ public class ReportSnapshotService {
             throw new ValidationException("reportType", "reportType is required.");
         }
         if (!reportType.isSupportedInCurrentPhase()) {
-            throw new ConflictException(
-                    "Report type '" + reportType + "' depends on unresolved academic rules (PO/PSO or CES) and is not enabled yet.");
+            throw new ConflictException("Report type '" + reportType + "' is not supported.");
         }
         UUID institutionId = authorization.currentInstitutionId();
         Course course = courses.findById(institutionId, courseId)
@@ -131,12 +130,37 @@ public class ReportSnapshotService {
         UUID snapshotId = UUID.randomUUID();
 
         Map<String, Object> reportData = new LinkedHashMap<>();
+        reportData.put("provisional", true);
         reportData.put("courseId", course.id().toString());
         reportData.put("courseCode", course.code());
         reportData.put("courseTitle", course.title());
         reportData.put("calculationRunId", run.id().toString());
         reportData.put("inputHash", run.inputHash());
         reportData.put("coAttainments", coRows.stream().map(ReportSnapshotService::coRowToMap).toList());
+
+        var poRows = results.findPoPsoResultsByRun(course.id(), run.id());
+        if (!poRows.isEmpty()) {
+            reportData.put("poPsoResults", poRows.stream().map(p -> {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("targetType", p.programOutcomeId() != null ? "PO" : "PSO");
+                m.put("targetCode", p.targetCode());
+                m.put("basis", p.basis());
+                m.put("weightedSum", p.weightedSum());
+                m.put("maxWeight", p.maxWeight());
+                m.put("percentage", p.percentage());
+                m.put("grade", p.grade());
+                return m;
+            }).toList());
+        }
+
+        var cieRows = results.findStudentCieResultsByRun(course.id(), run.id());
+        if (!cieRows.isEmpty()) {
+            long eligibleCount = cieRows.stream().filter(c -> c.meetsMinimums()).count();
+            reportData.put("cieSummary", Map.of(
+                    "totalStudents", cieRows.size(),
+                    "eligibleCount", eligibleCount,
+                    "ineligibleCount", cieRows.size() - eligibleCount));
+        }
 
         Map<String, Object> policyUsed = new LinkedHashMap<>();
         policyUsed.put("policyVersionId", policy.id().toString());

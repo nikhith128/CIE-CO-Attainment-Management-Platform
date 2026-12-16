@@ -19,9 +19,11 @@ import java.util.Map;
 public final class DefaultCalculationEngine implements CalculationEngine {
 
     private final CieTotalCalculator cieTotalCalculator = new CieTotalCalculator();
+    private final CieSchemeCalculator cieSchemeCalculator = new CieSchemeCalculator();
     private final AttendanceCalculator attendanceCalculator = new AttendanceCalculator();
     private final StudentCoCalculator studentCoCalculator = new StudentCoCalculator();
     private final AttainmentCalculator attainmentCalculator = new AttainmentCalculator();
+    private final PoPsoCalculator poPsoCalculator = new PoPsoCalculator();
 
     @Override
     public CalculationResult calculate(CalculationInput input, CalculationPolicy policy) {
@@ -57,6 +59,11 @@ public final class DefaultCalculationEngine implements CalculationEngine {
                 "indirect", nullSafe(summary.averages().indirectAverage()),
                 "final", nullSafe(summary.averages().finalAverage())));
 
+        List<CalculationResult.StudentCieSchemeResult> cieSchemeResults =
+                cieSchemeCalculator.compute(input, assessmentTotals);
+        List<CalculationResult.PoPsoCalculationResult> poPsoResults =
+                poPsoCalculator.compute(input, summary.coAttainments(), policy);
+
         return new CalculationResult(
                 inputHash,
                 assessmentTotals,
@@ -65,7 +72,9 @@ public final class DefaultCalculationEngine implements CalculationEngine {
                 summary.coAttainments(),
                 summary.averages(),
                 warnings,
-                runTrace);
+                runTrace,
+                cieSchemeResults,
+                poPsoResults);
     }
 
     private static Object nullSafe(Object value) {

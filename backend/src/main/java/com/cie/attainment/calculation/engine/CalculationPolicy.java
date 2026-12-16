@@ -94,11 +94,19 @@ public record CalculationPolicy(
     public record SurveyPolicyConfig(
             boolean indirectEnabled,
             CesQ6RuleType q6Rule,
-            CesCoAggregationType coAggregation) {
+            CesCoAggregationType coAggregation,
+            BigDecimal minResponseRatePct) {
+
+        public SurveyPolicyConfig(
+                boolean indirectEnabled,
+                CesQ6RuleType q6Rule,
+                CesCoAggregationType coAggregation) {
+            this(indirectEnabled, q6Rule, coAggregation, BigDecimal.ZERO);
+        }
 
         public static SurveyPolicyConfig disabled() {
             return new SurveyPolicyConfig(
-                    false, CesQ6RuleType.UNSPECIFIED, CesCoAggregationType.UNSPECIFIED);
+                    false, CesQ6RuleType.UNSPECIFIED, CesCoAggregationType.UNSPECIFIED, BigDecimal.ZERO);
         }
     }
 }

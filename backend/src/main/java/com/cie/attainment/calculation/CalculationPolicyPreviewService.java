@@ -68,7 +68,7 @@ public class CalculationPolicyPreviewService {
         }
 
         CalculationInput input = inputLoader.load(course.id(), institutionId);
-        CalculationResult calc = engine.calculate(input, toEnginePolicy(version));
+        CalculationResult calc = engine.calculate(input, CalculationPolicyMapper.toEnginePolicy(version));
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("policyVersionId", version.id());
@@ -80,45 +80,5 @@ public class CalculationPolicyPreviewService {
         body.put("coAttainments", calc.coAttainments());
         body.put("note", "Preview only; no run or result rows were persisted.");
         return body;
-    }
-
-    private CalculationPolicy toEnginePolicy(CalculationPolicyVersion v) {
-        return new CalculationPolicy(
-                v.id(), "v" + v.versionNo(),
-                v.formativeWeight(), v.summativeWeight(), v.directWeight(), v.indirectWeight(),
-                v.targetStudentScorePct(), v.thresholdLevel1(), v.thresholdLevel2(), v.thresholdLevel3(),
-                v.roundingDecimals(), toRoundingMode(v.roundingMode()),
-                toMissing(v.missingMarkRule()), toInclusion(v.absentMarkRule()), toInclusion(v.withheldMarkRule()),
-                toInclusion(v.exemptMarkRule()),
-                new CalculationPolicy.SummativeSourceConfig("SEE", "SEE", new BigDecimal("100"), true),
-                CoAverageBlankRuleType.EXCLUDE_BLANK,
-                true,
-                null);
-    }
-
-    private RoundingMode toRoundingMode(PolicyRoundingMode mode) {
-        if (mode == null) return RoundingMode.UP;
-        return switch (mode) {
-            case ROUNDUP -> RoundingMode.UP;
-            case ROUND_HALF_UP -> RoundingMode.HALF_UP;
-            case ROUND_HALF_EVEN -> RoundingMode.HALF_EVEN;
-            case TRUNCATE -> RoundingMode.DOWN;
-        };
-    }
-
-    private MarkInclusionRuleType toMissing(MarkInclusionRule rule) {
-        if (rule == null) return MarkInclusionRuleType.EXCLUDE_FROM_DENOMINATOR;
-        if (rule == MarkInclusionRule.COUNT_AS_ZERO) {
-            return MarkInclusionRuleType.COUNT_AS_ZERO;
-        }
-        return MarkInclusionRuleType.EXCLUDE_FROM_DENOMINATOR;
-    }
-
-    private MarkInclusionRuleType toInclusion(MarkInclusionRule rule) {
-        if (rule == null) return MarkInclusionRuleType.EXCLUDE_FROM_DENOMINATOR;
-        if (rule == MarkInclusionRule.COUNT_AS_ZERO) {
-            return MarkInclusionRuleType.COUNT_AS_ZERO;
-        }
-        return MarkInclusionRuleType.EXCLUDE_FROM_DENOMINATOR;
     }
 }

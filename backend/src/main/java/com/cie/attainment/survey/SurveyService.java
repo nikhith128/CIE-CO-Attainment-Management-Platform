@@ -479,6 +479,46 @@ public class SurveyService {
                     qCounts, total);
         }).toList();
 
+        // [PROVISIONAL OQ-04/OQ-06/OQ-25] ALL_RATINGS (0-4 weighted mean), simple MEAN per CO, 50% min response rate.
+        String statusLabel;
+        BigDecimal indirectPercent = null;
+        BigDecimal indirectLevel = null;
+        if (respondents <= 0) {
+            statusLabel = "PROVISIONAL_NO_RESPONSES";
+        } else if (responseRate != null && responseRate.compareTo(new BigDecimal("50")) < 0) {
+            statusLabel = "PROVISIONAL_INSUFFICIENT_RESPONSE_RATE";
+        } else {
+            List<BigDecimal> questionScores = new java.util.ArrayList<>();
+            for (SurveyQuestion q : questions) {
+                if (q.questionType() != SurveyQuestionType.RATING || !q.includeInAttainment()) {
+                    continue;
+                }
+                Map<Integer, Long> qCounts = countsByQuestion.getOrDefault(q.id(), Map.of());
+                long weighted = 0L;
+                long total = 0L;
+                for (Map.Entry<Integer, Long> entry : qCounts.entrySet()) {
+                    if (entry.getKey() != null && entry.getKey() >= 0 && entry.getKey() <= 4 && entry.getValue() != null) {
+                        weighted += entry.getKey() * entry.getValue();
+                        total += entry.getValue();
+                    }
+                }
+                if (total > 0) {
+                    BigDecimal qPct = BigDecimal.valueOf(weighted)
+                            .multiply(new BigDecimal("100"))
+                            .divide(BigDecimal.valueOf(total * 4L), 2, RoundingMode.UP);
+                    questionScores.add(qPct);
+                }
+            }
+            if (questionScores.isEmpty()) {
+                statusLabel = "PROVISIONAL_NO_ATT_QUESTIONS";
+            } else {
+                statusLabel = "PROVISIONAL_COMPUTED";
+                BigDecimal sum = questionScores.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+                indirectPercent = sum.divide(BigDecimal.valueOf(questionScores.size()), 2, RoundingMode.UP);
+                indirectLevel = provisionalLevel(indirectPercent);
+            }
+        }
+
         return new SurveyAnalytics(
                 survey.id(),
                 course.id(),
@@ -486,10 +526,23 @@ public class SurveyService {
                 respondents,
                 enrolled,
                 responseRate,
-                "PENDING_OQ_04_06_25",
-                null,
-                null,
+                statusLabel,
+                indirectPercent,
+                indirectLevel,
                 dist);
+    }
+
+    private static BigDecimal provisionalLevel(BigDecimal pct) {
+        if (pct.compareTo(new BigDecimal("50")) < 0) {
+            return BigDecimal.ZERO;
+        }
+        if (pct.compareTo(new BigDecimal("60")) < 0) {
+            return BigDecimal.ONE;
+        }
+        if (pct.compareTo(new BigDecimal("70")) < 0) {
+            return new BigDecimal("2");
+        }
+        return new BigDecimal("3");
     }
 
     private Course requireManageableCourse(UUID institutionId, SurveyTemplate survey) {

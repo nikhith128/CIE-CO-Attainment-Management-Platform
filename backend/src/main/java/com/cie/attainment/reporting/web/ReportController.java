@@ -7,6 +7,8 @@ import com.cie.attainment.reporting.ExportJob;
 import com.cie.attainment.reporting.ExportJobService;
 import com.cie.attainment.reporting.ReportSnapshotService;
 import com.cie.attainment.reporting.ReportType;
+import com.cie.attainment.reporting.StudentSelfReportService;
+import com.cie.attainment.reporting.StudentSelfReportService.StudentCourseReportView;
 import com.cie.attainment.reporting.web.dto.CreateSnapshotRequest;
 import com.cie.attainment.reporting.web.dto.ExportJobResponse;
 import com.cie.attainment.reporting.web.dto.ReportSnapshotResponse;
@@ -44,10 +46,15 @@ public class ReportController {
 
     private final ReportSnapshotService snapshots;
     private final ExportJobService exports;
+    private final StudentSelfReportService studentReports;
 
-    public ReportController(ReportSnapshotService snapshots, ExportJobService exports) {
+    public ReportController(
+            ReportSnapshotService snapshots,
+            ExportJobService exports,
+            StudentSelfReportService studentReports) {
         this.snapshots = snapshots;
         this.exports = exports;
+        this.studentReports = studentReports;
     }
 
     @GetMapping("/api/courses/{courseId}/report-snapshots")
@@ -95,7 +102,7 @@ public class ReportController {
 
     @PostMapping(path = "/api/reports/export", consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasAuthority('report:export:course')")
-    @Operation(summary = "Start a report export job (XLSX or CSV)")
+    @Operation(summary = "Start a report export job (XLSX, CSV, or PDF) for an HOD-approved snapshot")
     public ResponseEntity<ApiResponse<ExportJobResponse>> startExport(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @Valid @RequestBody StartExportRequest request) {
@@ -126,5 +133,14 @@ public class ReportController {
         headers.setContentType(MediaType.parseMediaType(file.format().mediaType()));
         headers.setContentDisposition(ContentDisposition.attachment().filename(file.fileName()).build());
         return new ResponseEntity<>(file.content(), headers, HttpStatus.OK);
+    }
+
+    @GetMapping("/api/students/{studentId}/courses/{courseId}/report")
+    @PreAuthorize("hasAnyAuthority('report:read:self','report:read:course')")
+    @Operation(summary = "[PROVISIONAL OQ-11] Individual student course report (disabled by default)")
+    public ApiResponse<StudentCourseReportView> getStudentSelfReport(
+            @PathVariable UUID studentId,
+            @PathVariable UUID courseId) {
+        return ApiResponse.of(studentReports.getStudentCourseReport(studentId, courseId));
     }
 }

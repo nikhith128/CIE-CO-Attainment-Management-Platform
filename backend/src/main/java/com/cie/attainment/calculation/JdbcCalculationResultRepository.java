@@ -283,4 +283,141 @@ public class JdbcCalculationResultRepository implements CalculationResultReposit
         Timestamp ts = rs.getTimestamp(col);
         return ts == null ? null : ts.toInstant();
     }
+
+    @Override
+    public void insertStudentCieResults(List<StudentCieResultRecord> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return;
+        }
+        String sql = """
+                INSERT INTO student_cie_results (
+                    id, calculation_run_id, policy_version_id, scheme_id, student_id, course_id,
+                    academic_year_id, semester_id, course_type, total_cie_marks, max_cie_marks,
+                    meets_minimums, component_breakdown, calculated_at, created_at, updated_at
+                ) VALUES (
+                    :id, :runId, :policyId, :schemeId, :studentId, :courseId,
+                    :yearId, :semId, :courseType, :totalMarks, :maxMarks,
+                    :meetsMinimums, CAST(:breakdown AS jsonb), :calculatedAt, :createdAt, :updatedAt
+                )
+                """;
+        for (StudentCieResultRecord r : rows) {
+            jdbc.update(sql, new MapSqlParameterSource()
+                    .addValue("id", r.id())
+                    .addValue("runId", r.calculationRunId())
+                    .addValue("policyId", r.policyVersionId())
+                    .addValue("schemeId", r.schemeId(), java.sql.Types.OTHER)
+                    .addValue("studentId", r.studentId())
+                    .addValue("courseId", r.courseId())
+                    .addValue("yearId", r.academicYearId())
+                    .addValue("semId", r.semesterId())
+                    .addValue("courseType", r.courseType())
+                    .addValue("totalMarks", r.totalCieMarks())
+                    .addValue("maxMarks", r.maxCieMarks())
+                    .addValue("meetsMinimums", r.meetsMinimums())
+                    .addValue("breakdown", writeJson(r.componentBreakdown()))
+                    .addValue("calculatedAt", Timestamp.from(r.calculatedAt()))
+                    .addValue("createdAt", Timestamp.from(r.createdAt()))
+                    .addValue("updatedAt", Timestamp.from(r.updatedAt())));
+        }
+    }
+
+    @Override
+    public List<StudentCieResultRecord> findStudentCieResultsByRun(UUID courseId, UUID runId) {
+        return jdbc.query("""
+                SELECT * FROM student_cie_results
+                WHERE course_id = :courseId AND calculation_run_id = :runId
+                ORDER BY student_id
+                """,
+                new MapSqlParameterSource("courseId", courseId).addValue("runId", runId),
+                (rs, rowNum) -> new StudentCieResultRecord(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("calculation_run_id", UUID.class),
+                        rs.getObject("policy_version_id", UUID.class),
+                        rs.getObject("scheme_id", UUID.class),
+                        rs.getObject("student_id", UUID.class),
+                        rs.getObject("course_id", UUID.class),
+                        rs.getObject("academic_year_id", UUID.class),
+                        rs.getObject("semester_id", UUID.class),
+                        rs.getString("course_type"),
+                        rs.getBigDecimal("total_cie_marks"),
+                        rs.getBigDecimal("max_cie_marks"),
+                        rs.getBoolean("meets_minimums"),
+                        readJson(rs.getString("component_breakdown")),
+                        toInstant(rs, "calculated_at"),
+                        toInstant(rs, "created_at"),
+                        toInstant(rs, "updated_at")));
+    }
+
+    @Override
+    public void insertPoPsoResults(List<PoPsoResultRecord> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return;
+        }
+        String sql = """
+                INSERT INTO po_pso_results (
+                    id, calculation_run_id, policy_version_id, course_id, academic_year_id, semester_id,
+                    program_outcome_id, program_specific_outcome_id, basis,
+                    weighted_sum, max_weight, percentage, grade,
+                    calculation_trace, calculated_at, created_at, updated_at
+                ) VALUES (
+                    :id, :runId, :policyId, :courseId, :yearId, :semId,
+                    :poId, :psoId, :basis,
+                    :weightedSum, :maxWeight, :percentage, :grade,
+                    CAST(:trace AS jsonb), :calculatedAt, :createdAt, :updatedAt
+                )
+                """;
+        for (PoPsoResultRecord r : rows) {
+            jdbc.update(sql, new MapSqlParameterSource()
+                    .addValue("id", r.id())
+                    .addValue("runId", r.calculationRunId())
+                    .addValue("policyId", r.policyVersionId())
+                    .addValue("courseId", r.courseId())
+                    .addValue("yearId", r.academicYearId())
+                    .addValue("semId", r.semesterId())
+                    .addValue("poId", r.programOutcomeId(), java.sql.Types.OTHER)
+                    .addValue("psoId", r.programSpecificOutcomeId(), java.sql.Types.OTHER)
+                    .addValue("basis", r.basis())
+                    .addValue("weightedSum", r.weightedSum())
+                    .addValue("maxWeight", r.maxWeight())
+                    .addValue("percentage", r.percentage())
+                    .addValue("grade", r.grade())
+                    .addValue("trace", writeJson(r.calculationTrace()))
+                    .addValue("calculatedAt", Timestamp.from(r.calculatedAt()))
+                    .addValue("createdAt", Timestamp.from(r.createdAt()))
+                    .addValue("updatedAt", Timestamp.from(r.updatedAt())));
+        }
+    }
+
+    @Override
+    public List<PoPsoResultRecord> findPoPsoResultsByRun(UUID courseId, UUID runId) {
+        return jdbc.query("""
+                SELECT r.*,
+                       COALESCE(po.code, pso.code) AS target_code
+                FROM po_pso_results r
+                LEFT JOIN program_outcomes po ON po.id = r.program_outcome_id
+                LEFT JOIN program_specific_outcomes pso ON pso.id = r.program_specific_outcome_id
+                WHERE r.course_id = :courseId AND r.calculation_run_id = :runId
+                ORDER BY r.basis, COALESCE(po.code, pso.code)
+                """,
+                new MapSqlParameterSource("courseId", courseId).addValue("runId", runId),
+                (rs, rowNum) -> new PoPsoResultRecord(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("calculation_run_id", UUID.class),
+                        rs.getObject("policy_version_id", UUID.class),
+                        rs.getObject("course_id", UUID.class),
+                        rs.getObject("academic_year_id", UUID.class),
+                        rs.getObject("semester_id", UUID.class),
+                        rs.getObject("program_outcome_id", UUID.class),
+                        rs.getObject("program_specific_outcome_id", UUID.class),
+                        rs.getString("target_code"),
+                        rs.getString("basis"),
+                        rs.getBigDecimal("weighted_sum"),
+                        rs.getBigDecimal("max_weight"),
+                        rs.getBigDecimal("percentage"),
+                        rs.getBigDecimal("grade"),
+                        readJson(rs.getString("calculation_trace")),
+                        toInstant(rs, "calculated_at"),
+                        toInstant(rs, "created_at"),
+                        toInstant(rs, "updated_at")));
+    }
 }

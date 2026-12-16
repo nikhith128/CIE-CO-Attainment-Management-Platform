@@ -17,6 +17,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Comparator;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -64,6 +65,10 @@ public final class InputHashCalculator {
             appendField(sb, "srvEnabled", policy.surveyPolicyConfig().indirectEnabled());
             appendField(sb, "srvQ6", policy.surveyPolicyConfig().q6Rule());
             appendField(sb, "srvAgg", policy.surveyPolicyConfig().coAggregation());
+            if (policy.surveyPolicyConfig().minResponseRatePct() != null
+                    && policy.surveyPolicyConfig().minResponseRatePct().compareTo(BigDecimal.ZERO) > 0) {
+                appendDecimal(sb, "srvMinRate", policy.surveyPolicyConfig().minResponseRatePct());
+            }
         }
 
         input.courseOutcomes().stream()
@@ -110,6 +115,8 @@ public final class InputHashCalculator {
                 });
 
         appendSurvey(sb, input.survey());
+        appendCieScheme(sb, input.cieScheme());
+        appendPoPsoMappings(sb, input.poPsoMappings());
 
         return sha256Hex(sb.toString());
     }
@@ -118,6 +125,9 @@ public final class InputHashCalculator {
         appendField(sb, "asmId", a.assessmentId());
         appendField(sb, "asmType", a.assessmentType());
         appendField(sb, "asmCat", a.assessmentCategory());
+        if (a.componentLabel() != null && !a.componentLabel().isBlank()) {
+            appendField(sb, "asmLbl", a.componentLabel());
+        }
         appendDecimal(sb, "asmMax", a.maxMarks());
 
         a.choiceGroups().stream()
@@ -176,6 +186,48 @@ public final class InputHashCalculator {
                                 appendField(sb, "sqKey", e.getKey());
                                 appendField(sb, "sqCnt", e.getValue());
                             });
+                });
+    }
+
+    private static void appendCieScheme(StringBuilder sb, CieSchemeInput scheme) {
+        if (scheme == null) {
+            return;
+        }
+        appendField(sb, "schId", scheme.schemeId());
+        appendField(sb, "schType", scheme.courseType());
+        appendDecimal(sb, "schMax", scheme.maxTotalMarks());
+        appendDecimal(sb, "schMin", scheme.minTotalMarks());
+        scheme.components().forEach(c -> {
+            appendField(sb, "schC", c.code());
+            appendField(sb, "schK", c.kind());
+            appendField(sb, "schLbl", c.componentLabel());
+            appendDecimal(sb, "schCMax", c.maxMarks());
+            appendDecimal(sb, "schCMin", c.minPassMarks());
+            appendField(sb, "schCSc", c.scale());
+            appendField(sb, "schCRnd", c.roundingMode());
+            c.assessmentTypes().forEach(t -> appendField(sb, "schCTp", t));
+            c.improvementReplacements().forEach(r -> {
+                appendField(sb, "schRS", r.sourceType());
+                appendField(sb, "schRT", r.targetType());
+                appendField(sb, "schRM", r.mode());
+            });
+        });
+    }
+
+    private static void appendPoPsoMappings(
+            StringBuilder sb, List<CalculationInput.PoPsoMappingInput> mappings) {
+        if (mappings == null || mappings.isEmpty()) {
+            return;
+        }
+        mappings.stream()
+                .sorted(Comparator.comparing((CalculationInput.PoPsoMappingInput m) -> m.targetType().name())
+                        .thenComparing(m -> m.targetId().toString())
+                        .thenComparing(m -> m.courseOutcomeId().toString()))
+                .forEach(m -> {
+                    appendField(sb, "poT", m.targetType());
+                    appendField(sb, "poId", m.targetId());
+                    appendField(sb, "poCo", m.courseOutcomeId());
+                    appendField(sb, "poStr", m.strength());
                 });
     }
 
