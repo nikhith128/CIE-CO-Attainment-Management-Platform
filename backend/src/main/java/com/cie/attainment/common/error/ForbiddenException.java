@@ -15,6 +15,10 @@ public class ForbiddenException extends ApiException {
         super(ErrorCode.AUTH_FORBIDDEN, message);
     }
 
+    public ForbiddenException(ErrorCode errorCode, String message) {
+        super(errorCode, message);
+    }
+
     public ForbiddenException(String message, List<ApiErrorDetail> details) {
         super(ErrorCode.AUTH_FORBIDDEN, message, details);
     }

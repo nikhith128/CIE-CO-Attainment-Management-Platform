@@ -103,8 +103,13 @@ public final class RolePermissionCatalog {
                 Permission.CALCULATION_RUN,
                 Permission.CALCULATION_READ,
                 Permission.ATTAINMENT_READ,
+                Permission.ACTIONPLAN_READ,
+                Permission.ACTIONPLAN_WRITE,
                 Permission.ACTIONPLAN_SUBMIT,
-                Permission.REPORT_EXPORT_COURSE));
+                Permission.REPORT_READ_COURSE,
+                Permission.REPORT_EXPORT_COURSE,
+                Permission.SURVEY_READ,
+                Permission.SURVEY_MANAGE));
 
         byRole.put(RoleCode.HOD_REVIEWER, immutable(
                 Permission.INSTITUTION_READ,
@@ -124,9 +129,11 @@ public final class RolePermissionCatalog {
                 Permission.MAPPING_READ,
                 Permission.CALCULATION_READ,
                 Permission.ATTAINMENT_READ_DEPARTMENT,
+                Permission.ACTIONPLAN_READ_DEPARTMENT,
                 Permission.REPORT_READ_DEPARTMENT,
                 Permission.REVIEW_APPROVE,
-                Permission.AUDIT_READ_DEPARTMENT));
+                Permission.AUDIT_READ_DEPARTMENT,
+                Permission.SURVEY_READ));
 
         byRole.put(RoleCode.STUDENT, immutable(
                 Permission.USER_READ_SELF,

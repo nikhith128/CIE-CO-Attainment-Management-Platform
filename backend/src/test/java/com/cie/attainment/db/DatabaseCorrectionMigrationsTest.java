@@ -58,6 +58,26 @@ class DatabaseCorrectionMigrationsTest {
         assertThat(sql).contains("register_table('password_reset_tokens')");
     }
 
+    @Test
+    void v16CreatesNotificationsTableWithDedupeIndex() throws IOException {
+        String sql = migration("V16__notifications.sql");
+
+        assertThat(sql).contains("CREATE TABLE notifications");
+        assertThat(sql).contains("ix_notifications_user");
+        assertThat(sql).contains("uq_notifications_dedupe");
+        assertThat(sql).contains("register_table('notifications')");
+    }
+
+    @Test
+    void v17CreatesExportJobsTableWithIdempotencyIndex() throws IOException {
+        String sql = migration("V17__export_jobs.sql");
+
+        assertThat(sql).contains("CREATE TABLE export_jobs");
+        assertThat(sql).contains("uq_export_jobs_idem");
+        assertThat(sql).contains("ck_export_jobs_format");
+        assertThat(sql).contains("register_table('export_jobs')");
+    }
+
     private static String migration(String name) throws IOException {
         try (InputStream in = DatabaseCorrectionMigrationsTest.class
                 .getResourceAsStream("/db/migration/" + name)) {

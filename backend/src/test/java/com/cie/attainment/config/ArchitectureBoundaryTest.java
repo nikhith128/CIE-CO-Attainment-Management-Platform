@@ -56,8 +56,6 @@ class ArchitectureBoundaryTest {
         Set<BeanDefinition> allClasses = scanner.findCandidateComponents("com.cie.attainment");
         assertThat(allClasses)
                 .extracting(BeanDefinition::getBeanClassName)
-                .noneMatch(name -> name.startsWith("com.cie.attainment.attainment.")
-                        || name.startsWith("com.cie.attainment.survey.")
-                        || name.startsWith("com.cie.attainment.actionplan."));
+                .noneMatch(name -> name.startsWith("com.cie.attainment.attainment."));
     }
 }

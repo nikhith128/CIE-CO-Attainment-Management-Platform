@@ -69,18 +69,16 @@ public class JdbcCalculationResultRepository implements CalculationResultReposit
         String sql = """
                 INSERT INTO course_co_attainment (
                     id, calculation_run_id, policy_version_id, course_id, course_outcome_id,
-                    academic_year_id, semester_id, co_number, co_code, target_level,
+                    academic_year_id, semester_id, students_counted, students_meeting_target,
                     formative_percent, formative_level, summative_percent, summative_level,
-                    direct_attainment, indirect_percent, indirect_level, final_attainment,
-                    students_counted, students_meeting_target, gap_to_target, calculation_trace,
-                    created_at, updated_at)
+                    direct_value, indirect_percent, indirect_level, final_value,
+                    calculation_trace, calculated_at, created_at, updated_at)
                 VALUES (
                     :id, :calculationRunId, :policyVersionId, :courseId, :courseOutcomeId,
-                    :academicYearId, :semesterId, :coNumber, :coCode, :targetLevel,
+                    :academicYearId, :semesterId, :studentsCounted, :studentsMeetingTarget,
                     :formativePercent, :formativeLevel, :summativePercent, :summativeLevel,
-                    :directAttainment, :indirectPercent, :indirectLevel, :finalAttainment,
-                    :studentsCounted, :studentsMeetingTarget, :gapToTarget, CAST(:calculationTrace AS jsonb),
-                    :createdAt, :updatedAt)
+                    :directValue, :indirectPercent, :indirectLevel, :finalValue,
+                    CAST(:calculationTrace AS jsonb), :calculatedAt, :createdAt, :updatedAt)
                 """;
         MapSqlParameterSource[] batch = rows.stream().map(r -> new MapSqlParameterSource()
                 .addValue("id", r.id())
@@ -90,21 +88,18 @@ public class JdbcCalculationResultRepository implements CalculationResultReposit
                 .addValue("courseOutcomeId", r.courseOutcomeId())
                 .addValue("academicYearId", r.academicYearId())
                 .addValue("semesterId", r.semesterId())
-                .addValue("coNumber", r.coNumber())
-                .addValue("coCode", r.coCode())
-                .addValue("targetLevel", r.targetLevel())
+                .addValue("studentsCounted", r.studentsCounted())
+                .addValue("studentsMeetingTarget", r.studentsMeetingTarget())
                 .addValue("formativePercent", r.formativePercent())
                 .addValue("formativeLevel", r.formativeLevel())
                 .addValue("summativePercent", r.summativePercent())
                 .addValue("summativeLevel", r.summativeLevel())
-                .addValue("directAttainment", r.directAttainment())
+                .addValue("directValue", r.directAttainment())
                 .addValue("indirectPercent", r.indirectPercent())
                 .addValue("indirectLevel", r.indirectLevel())
-                .addValue("finalAttainment", r.finalAttainment())
-                .addValue("studentsCounted", r.studentsCounted())
-                .addValue("studentsMeetingTarget", r.studentsMeetingTarget())
-                .addValue("gapToTarget", r.gapToTarget())
+                .addValue("finalValue", r.finalAttainment())
                 .addValue("calculationTrace", writeJson(r.calculationTrace()))
+                .addValue("calculatedAt", Timestamp.from(r.createdAt()))
                 .addValue("createdAt", Timestamp.from(r.createdAt()))
                 .addValue("updatedAt", Timestamp.from(r.updatedAt()))).toArray(MapSqlParameterSource[]::new);
         jdbc.batchUpdate(sql, batch);
@@ -113,9 +108,20 @@ public class JdbcCalculationResultRepository implements CalculationResultReposit
     @Override
     public List<CourseCoAttainmentRecord> findCoAttainmentsByRun(UUID courseId, UUID runId) {
         String sql = """
-                SELECT * FROM course_co_attainment
-                WHERE course_id = :courseId AND calculation_run_id = :runId
-                ORDER BY co_number, co_code, id
+                SELECT cca.id, cca.calculation_run_id, cca.policy_version_id, cca.course_id,
+                       cca.course_outcome_id, cca.academic_year_id, cca.semester_id,
+                       co.co_number, co.co_code,
+                       COALESCE(co.target_value, cpv.target_student_score_pct) AS target_percent,
+                       cca.formative_percent, cca.formative_level, cca.summative_percent, cca.summative_level,
+                       cca.direct_value, cca.indirect_percent, cca.indirect_level, cca.final_value,
+                       cca.students_counted, cca.students_meeting_target,
+                       cca.calculation_trace::text AS calculation_trace_text,
+                       cca.created_at, cca.updated_at
+                FROM course_co_attainment cca
+                JOIN course_outcomes co ON co.id = cca.course_outcome_id
+                JOIN calculation_policy_versions cpv ON cpv.id = cca.policy_version_id
+                WHERE cca.course_id = :courseId AND cca.calculation_run_id = :runId
+                ORDER BY co.co_number, co.co_code, cca.id
                 """;
         return jdbc.query(sql, new MapSqlParameterSource("courseId", courseId).addValue("runId", runId), coAttainmentMapper());
     }
@@ -123,8 +129,19 @@ public class JdbcCalculationResultRepository implements CalculationResultReposit
     @Override
     public Optional<CourseCoAttainmentRecord> findCoAttainment(UUID courseId, UUID runId, UUID courseOutcomeId) {
         String sql = """
-                SELECT * FROM course_co_attainment
-                WHERE course_id = :courseId AND calculation_run_id = :runId AND course_outcome_id = :coId
+                SELECT cca.id, cca.calculation_run_id, cca.policy_version_id, cca.course_id,
+                       cca.course_outcome_id, cca.academic_year_id, cca.semester_id,
+                       co.co_number, co.co_code,
+                       COALESCE(co.target_value, cpv.target_student_score_pct) AS target_percent,
+                       cca.formative_percent, cca.formative_level, cca.summative_percent, cca.summative_level,
+                       cca.direct_value, cca.indirect_percent, cca.indirect_level, cca.final_value,
+                       cca.students_counted, cca.students_meeting_target,
+                       cca.calculation_trace::text AS calculation_trace_text,
+                       cca.created_at, cca.updated_at
+                FROM course_co_attainment cca
+                JOIN course_outcomes co ON co.id = cca.course_outcome_id
+                JOIN calculation_policy_versions cpv ON cpv.id = cca.policy_version_id
+                WHERE cca.course_id = :courseId AND cca.calculation_run_id = :runId AND cca.course_outcome_id = :coId
                 """;
         List<CourseCoAttainmentRecord> rows = jdbc.query(sql,
                 new MapSqlParameterSource("courseId", courseId).addValue("runId", runId).addValue("coId", courseOutcomeId),
@@ -186,31 +203,57 @@ public class JdbcCalculationResultRepository implements CalculationResultReposit
     }
 
     private RowMapper<CourseCoAttainmentRecord> coAttainmentMapper() {
-        return (rs, rowNum) -> new CourseCoAttainmentRecord(
-                rs.getObject("id", UUID.class),
-                rs.getObject("calculation_run_id", UUID.class),
-                rs.getObject("policy_version_id", UUID.class),
-                rs.getObject("course_id", UUID.class),
-                rs.getObject("course_outcome_id", UUID.class),
-                rs.getObject("academic_year_id", UUID.class),
-                rs.getObject("semester_id", UUID.class),
-                rs.getInt("co_number"),
-                rs.getString("co_code"),
-                rs.getBigDecimal("target_level"),
-                rs.getBigDecimal("formative_percent"),
-                rs.getBigDecimal("formative_level"),
-                rs.getBigDecimal("summative_percent"),
-                rs.getBigDecimal("summative_level"),
-                rs.getBigDecimal("direct_attainment"),
-                rs.getBigDecimal("indirect_percent"),
-                rs.getBigDecimal("indirect_level"),
-                rs.getBigDecimal("final_attainment"),
-                rs.getInt("students_counted"),
-                rs.getInt("students_meeting_target"),
-                rs.getBigDecimal("gap_to_target"),
-                readJson(rs.getString("calculation_trace")),
-                toInstant(rs, "created_at"),
-                toInstant(rs, "updated_at"));
+        return (rs, rowNum) -> {
+            Map<String, Object> trace = readJson(rs.getString("calculation_trace_text"));
+            java.math.BigDecimal targetPercent = rs.getBigDecimal("target_percent");
+            java.math.BigDecimal formativePercent = rs.getBigDecimal("formative_percent");
+            java.math.BigDecimal gapToTarget = extractBigDecimal(trace.get("gapValue"));
+            if (gapToTarget == null && targetPercent != null && formativePercent != null) {
+                gapToTarget = targetPercent.subtract(formativePercent).max(java.math.BigDecimal.ZERO);
+            }
+            return new CourseCoAttainmentRecord(
+                    rs.getObject("id", UUID.class),
+                    rs.getObject("calculation_run_id", UUID.class),
+                    rs.getObject("policy_version_id", UUID.class),
+                    rs.getObject("course_id", UUID.class),
+                    rs.getObject("course_outcome_id", UUID.class),
+                    rs.getObject("academic_year_id", UUID.class),
+                    rs.getObject("semester_id", UUID.class),
+                    rs.getInt("co_number"),
+                    rs.getString("co_code"),
+                    targetPercent,
+                    formativePercent,
+                    rs.getBigDecimal("formative_level"),
+                    rs.getBigDecimal("summative_percent"),
+                    rs.getBigDecimal("summative_level"),
+                    rs.getBigDecimal("direct_value"),
+                    rs.getBigDecimal("indirect_percent"),
+                    rs.getBigDecimal("indirect_level"),
+                    rs.getBigDecimal("final_value"),
+                    rs.getInt("students_counted"),
+                    rs.getInt("students_meeting_target"),
+                    gapToTarget,
+                    trace,
+                    toInstant(rs, "created_at"),
+                    toInstant(rs, "updated_at"));
+        };
+    }
+
+    private java.math.BigDecimal extractBigDecimal(Object val) {
+        if (val instanceof java.math.BigDecimal bd) {
+            return bd;
+        }
+        if (val instanceof Number n) {
+            return new java.math.BigDecimal(n.toString());
+        }
+        if (val instanceof String s && !s.isBlank()) {
+            try {
+                return new java.math.BigDecimal(s);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
     }
 
     private String writeJson(Map<String, Object> value) {

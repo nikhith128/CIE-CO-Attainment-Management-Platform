@@ -15,6 +15,11 @@ public class ValidationException extends ApiException {
                 field, ErrorCode.INVALID_FORMAT.name(), message, null)));
     }
 
+    public ValidationException(ErrorCode errorCode, String field, String message) {
+        super(errorCode, message, List.of(new ApiErrorDetail(
+                field, errorCode.name(), message, null)));
+    }
+
     public ValidationException(String message, List<ApiErrorDetail> details) {
         super(ErrorCode.VALIDATION_FAILED, message, details);
     }

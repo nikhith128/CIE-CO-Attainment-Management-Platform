@@ -25,6 +25,14 @@ public final class TextNormalizer {
         return value.strip();
     }
 
+    /** Trimmed text, or {@code null} when null or blank. */
+    public static String optional(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.strip();
+    }
+
     /** Trimmed, upper-case code as required by the {@code ck_*_code} constraints. */
     public static String code(String value, String field) {
         String trimmed = required(value, field).toUpperCase(Locale.ROOT);

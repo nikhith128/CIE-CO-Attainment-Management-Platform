@@ -68,6 +68,9 @@ app:
       - /api/assessments/*/marks
       - /api/users/import
       - /api/courses/*/calculations
+      - /api/reports/export
+  storage:
+    local-root: ${APP_STORAGE_LOCAL_ROOT:${java.io.tmpdir}/cie-attainment-storage}
   auth:
     jwt:
       # No default: HS256 needs at least 32 bytes and a secret must never be committed.
