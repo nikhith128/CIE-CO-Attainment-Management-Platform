@@ -14,9 +14,6 @@ public enum ReportType {
     OTHER;
 
     public boolean isSupportedInCurrentPhase() {
-        return this == CO_ATTAINMENT_SUMMARY
-                || this == CO_ATTAINMENT_MATRIX
-                || this == CIE_SUMMARY
-                || this == COURSE_OVERVIEW;
+        return this != OTHER;
     }
 }

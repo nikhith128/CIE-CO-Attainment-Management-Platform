@@ -2,7 +2,8 @@ package com.cie.attainment.reporting;
 
 public enum ExportFormat {
     XLSX("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".xlsx"),
-    CSV("text/csv; charset=utf-8", ".csv");
+    CSV("text/csv; charset=utf-8", ".csv"),
+    PDF("application/pdf", ".pdf");
 
     private final String mediaType;
     private final String extension;

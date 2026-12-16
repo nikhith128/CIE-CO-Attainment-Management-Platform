@@ -37,7 +37,9 @@ import com.cie.attainment.reporting.ExportFormat;
 import com.cie.attainment.reporting.ExportJob;
 import com.cie.attainment.reporting.ExportJobRepository;
 import com.cie.attainment.reporting.ExportJobStatus;
+import com.cie.attainment.reporting.ReportSnapshot;
 import com.cie.attainment.reporting.ReportSnapshotRepository;
+import com.cie.attainment.reporting.ReportSnapshotStatus;
 import com.cie.attainment.reporting.ReportType;
 import com.cie.attainment.storage.ObjectStorage;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -160,11 +162,49 @@ class ReportWebTest {
                 Map.of(), LocalDate.now().minusDays(1), null, FACULTY_ID, NOW, null, NOW, NOW)));
         when(snapshots.nextVersion(any(), any(), any(), any(), any())).thenReturn(1);
         when(storage.store(any(), any())).thenReturn(
-                new ObjectStorage.StoredObject("exports/key.csv", "c".repeat(64), 42L));
+                new ObjectStorage.StoredObject("exports/key.pdf", "c".repeat(64), 42L));
 
         HttpHeaders facHeaders = new HttpHeaders();
         facHeaders.setBearerAuth(tokenService.issue(FACULTY_ID, INST_ID).value());
         facHeaders.setContentType(MediaType.APPLICATION_JSON);
+        facHeaders.set("Idempotency-Key", UUID.randomUUID().toString());
+
+        // [PROVISIONAL OQ-14] Export without an APPROVED snapshot fails with 409 CONFLICT
+        ResponseEntity<JsonNode> unapproved = rest.exchange(
+                "/api/reports/export",
+                HttpMethod.POST,
+                new HttpEntity<>(Map.of(
+                        "courseId", COURSE_ID,
+                        "reportType", "CO_ATTAINMENT_SUMMARY",
+                        "format", "PDF"), facHeaders),
+                JsonNode.class);
+        assertThat(unapproved.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+
+        UUID draftSnapId = UUID.randomUUID();
+        when(snapshots.findById(INST_ID, draftSnapId)).thenReturn(Optional.of(new ReportSnapshot(
+                draftSnapId, INST_ID, DEPT_ID, COURSE_ID, YEAR_ID, SEM_ID, POLICY_ID, RUN_ID,
+                ReportType.CO_ATTAINMENT_SUMMARY, 1, ReportSnapshotStatus.GENERATED,
+                Map.of("courseCode", "1BCS302", "courseTitle", "OOPJ", "coAttainments", List.of()),
+                Map.of(), Map.of("versionName", "2026-v1"), null, null, null, FACULTY_ID, NOW, null, NOW, NOW)));
+        facHeaders.set("Idempotency-Key", UUID.randomUUID().toString());
+        ResponseEntity<JsonNode> draftDenied = rest.exchange(
+                "/api/reports/export",
+                HttpMethod.POST,
+                new HttpEntity<>(Map.of(
+                        "courseId", COURSE_ID,
+                        "reportSnapshotId", draftSnapId,
+                        "reportType", "CO_ATTAINMENT_SUMMARY",
+                        "format", "PDF"), facHeaders),
+                JsonNode.class);
+        assertThat(draftDenied.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+
+        UUID snapId = UUID.randomUUID();
+        when(snapshots.findById(INST_ID, snapId)).thenReturn(Optional.of(new ReportSnapshot(
+                snapId, INST_ID, DEPT_ID, COURSE_ID, YEAR_ID, SEM_ID, POLICY_ID, RUN_ID,
+                ReportType.CO_ATTAINMENT_SUMMARY, 1, ReportSnapshotStatus.APPROVED,
+                Map.of("courseCode", "1BCS302", "courseTitle", "OOPJ", "coAttainments", List.of()),
+                Map.of(), Map.of("versionName", "2026-v1"), null, null, null, FACULTY_ID, NOW, null, NOW, NOW)));
+
         String idemKey = UUID.randomUUID().toString();
         facHeaders.set("Idempotency-Key", idemKey);
 
@@ -173,20 +213,21 @@ class ReportWebTest {
                 HttpMethod.POST,
                 new HttpEntity<>(Map.of(
                         "courseId", COURSE_ID,
+                        "reportSnapshotId", snapId,
                         "reportType", "CO_ATTAINMENT_SUMMARY",
-                        "format", "CSV"), facHeaders),
+                        "format", "PDF"), facHeaders),
                 JsonNode.class);
         assertThat(started.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
         assertThat(started.getBody().path("data").path("status").asText()).isEqualTo("SUCCEEDED");
         UUID jobId = UUID.fromString(started.getBody().path("data").path("jobId").asText());
 
         ExportJob completedJob = new ExportJob(
-                jobId, INST_ID, COURSE_ID, UUID.randomUUID(), FACULTY_ID,
-                ReportType.CO_ATTAINMENT_SUMMARY, "COURSE", ExportFormat.CSV, ExportJobStatus.SUCCEEDED,
-                100, idemKey, "1BCS302-co_attainment_summary-v1.csv", "exports/key.csv",
+                jobId, INST_ID, COURSE_ID, snapId, FACULTY_ID,
+                ReportType.CO_ATTAINMENT_SUMMARY, "COURSE", ExportFormat.PDF, ExportJobStatus.SUCCEEDED,
+                100, idemKey, "1BCS302-co_attainment_summary-v1.pdf", "exports/key.pdf",
                 "c".repeat(64), Instant.now().plusSeconds(3600), null, null, NOW, NOW, NOW, NOW);
         when(exportJobs.findById(INST_ID, jobId)).thenReturn(Optional.of(completedJob));
-        when(storage.load("exports/key.csv")).thenReturn("Report Type,CO_ATTAINMENT_SUMMARY\n".getBytes(StandardCharsets.UTF_8));
+        when(storage.load("exports/key.pdf")).thenReturn("%PDF-1.4\n".getBytes(StandardCharsets.US_ASCII));
 
         ResponseEntity<byte[]> downloaded = rest.exchange(
                 "/api/report-jobs/" + jobId + "/download",
@@ -194,7 +235,7 @@ class ReportWebTest {
                 new HttpEntity<>(facHeaders),
                 byte[].class);
         assertThat(downloaded.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(new String(downloaded.getBody(), StandardCharsets.UTF_8)).contains("CO_ATTAINMENT_SUMMARY");
+        assertThat(new String(downloaded.getBody(), StandardCharsets.US_ASCII)).startsWith("%PDF-");
 
         // Another faculty without course scope cannot download the job
         HttpHeaders otherHeaders = new HttpHeaders();
@@ -205,5 +246,13 @@ class ReportWebTest {
                 new HttpEntity<>(otherHeaders),
                 JsonNode.class);
         assertThat(forbidden.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+
+        // [PROVISIONAL OQ-11] Student self-report is built cleanly and switched OFF by default (403)
+        ResponseEntity<JsonNode> selfReport = rest.exchange(
+                "/api/students/" + UUID.randomUUID() + "/courses/" + COURSE_ID + "/report",
+                HttpMethod.GET,
+                new HttpEntity<>(facHeaders),
+                JsonNode.class);
+        assertThat(selfReport.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
 }

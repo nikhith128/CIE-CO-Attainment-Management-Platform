@@ -78,6 +78,17 @@ class DatabaseCorrectionMigrationsTest {
         assertThat(sql).contains("register_table('export_jobs')");
     }
 
+    @Test
+    void v18CreatesCourseAssessmentSchemesStudentCieResultsAndPdfFormat() throws IOException {
+        String sql = migration("V18__cie_schemes_and_pdf.sql");
+
+        assertThat(sql).contains("CREATE TABLE course_assessment_schemes");
+        assertThat(sql).contains("CREATE TABLE student_cie_results");
+        assertThat(sql).contains("'PDF'");
+        assertThat(sql).contains("COUNT_AS_ZERO");
+        assertThat(sql).contains("make_append_only('student_cie_results')");
+    }
+
     private static String migration(String name) throws IOException {
         try (InputStream in = DatabaseCorrectionMigrationsTest.class
                 .getResourceAsStream("/db/migration/" + name)) {

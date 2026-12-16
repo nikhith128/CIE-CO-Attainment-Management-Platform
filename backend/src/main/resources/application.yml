@@ -95,6 +95,11 @@ app:
     enabled: ${APP_RETENTION_ENABLED:true}
     cron: ${APP_RETENTION_CRON:0 15 3 * * *}
     login-attempt-max-age: ${APP_RETENTION_LOGIN_ATTEMPT_MAX_AGE:30d}
+  features:
+    require-report-approval-for-export: ${APP_REQUIRE_REPORT_APPROVAL:true}
+    student-self-report-enabled: ${APP_STUDENT_SELF_REPORT_ENABLED:false}
+  jobs:
+    async-enabled: ${APP_JOBS_ASYNC_ENABLED:true}
 
 logging:
   level:

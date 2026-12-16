@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-cie_attainment}
+      POSTGRES_USER: ${DB_USER:-cie_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-cie_local_dev_only}
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-cie_user} -d ${DB_NAME:-cie_attainment}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ../../backend
+      dockerfile: ../infra/docker/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-cie_attainment}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-cie_user}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-cie_local_dev_only}
+      APP_AUTH_JWT_SECRET: ${APP_AUTH_JWT_SECRET:-dev-only-jwt-secret-replace-before-production-32chars}
+      STORAGE_LOCAL_ROOT: /app/var/storage
+      APP_REQUIRE_REPORT_APPROVAL: "true"
+      APP_STUDENT_SELF_REPORT_ENABLED: "false"
+      APP_JOBS_ASYNC_ENABLED: "true"
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:

@@ -1,6 +1,8 @@
 package com.cie.attainment.calculation.engine;
 
 import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -17,7 +19,42 @@ public record CalculationResult(
         List<CourseCoAttainmentResult> coAttainments,
         CoSummaryAverages averages,
         List<String> warnings,
-        Map<String, Object> runTrace) {
+        Map<String, Object> runTrace,
+        List<StudentCieSchemeResult> cieSchemeResults,
+        List<PoPsoCalculationResult> poPsoResults) {
+
+    public CalculationResult(
+            String inputHash,
+            List<StudentAssessmentTotal> assessmentTotals,
+            List<StudentAttendanceResult> attendanceResults,
+            List<StudentCoResult> studentCoResults,
+            List<CourseCoAttainmentResult> coAttainments,
+            CoSummaryAverages averages,
+            List<String> warnings,
+            Map<String, Object> runTrace) {
+        this(
+                inputHash,
+                assessmentTotals,
+                attendanceResults,
+                studentCoResults,
+                coAttainments,
+                averages,
+                warnings,
+                runTrace,
+                List.of(),
+                List.of());
+    }
+
+    public CalculationResult {
+        assessmentTotals = assessmentTotals == null ? List.of() : List.copyOf(assessmentTotals);
+        attendanceResults = attendanceResults == null ? List.of() : List.copyOf(attendanceResults);
+        studentCoResults = studentCoResults == null ? List.of() : List.copyOf(studentCoResults);
+        coAttainments = coAttainments == null ? List.of() : List.copyOf(coAttainments);
+        warnings = warnings == null ? List.of() : List.copyOf(warnings);
+        runTrace = runTrace == null ? Map.of() : Map.copyOf(runTrace);
+        cieSchemeResults = cieSchemeResults == null ? List.of() : List.copyOf(cieSchemeResults);
+        poPsoResults = poPsoResults == null ? List.of() : List.copyOf(poPsoResults);
+    }
 
     public record StudentAssessmentTotal(
             UUID studentId,
@@ -94,5 +131,46 @@ public record CalculationResult(
             BigDecimal indirectAverage,
             BigDecimal finalAverage,
             String blankRuleApplied) {
+    }
+
+    /**
+     * [PROVISIONAL] Per-student course CIE scheme summary and eligibility status.
+     */
+    public record StudentCieSchemeResult(
+            UUID studentId,
+            UUID schemeId,
+            String courseType,
+            BigDecimal totalCieMarks,
+            BigDecimal maxCieMarks,
+            boolean meetsMinimums,
+            Map<String, Object> componentBreakdown) {
+
+        public StudentCieSchemeResult {
+            componentBreakdown = componentBreakdown == null
+                    ? Map.of()
+                    : Collections.unmodifiableMap(new LinkedHashMap<>(componentBreakdown));
+        }
+    }
+
+    /**
+     * [PROVISIONAL] Course PO/PSO attainment result computed separately per basis (DIRECT / INDIRECT).
+     */
+    public record PoPsoCalculationResult(
+            CalculationInput.PoPsoTargetType targetType,
+            UUID targetId,
+            String targetCode,
+            String basis,
+            BigDecimal weightedSum,
+            BigDecimal maxWeight,
+            BigDecimal percentage,
+            BigDecimal grade,
+            int mappedCoCount,
+            Map<String, Object> calculationTrace) {
+
+        public PoPsoCalculationResult {
+            calculationTrace = calculationTrace == null
+                    ? Map.of()
+                    : Collections.unmodifiableMap(new LinkedHashMap<>(calculationTrace));
+        }
     }
 }

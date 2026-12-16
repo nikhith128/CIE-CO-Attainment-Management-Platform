@@ -151,9 +151,17 @@ class SurveyServiceTest {
         assertThat(analytics.respondentCount()).isEqualTo(2L);
         assertThat(analytics.enrolledCount()).isEqualTo(3L);
         assertThat(analytics.responseRatePercent()).isEqualByComparingTo("66.67");
-        assertThat(analytics.indirectAttainmentStatus()).isEqualTo("PENDING_OQ_04_06_25");
-        assertThat(analytics.indirectPercent()).isNull();
-        assertThat(analytics.indirectLevel()).isNull();
+        assertThat(analytics.indirectAttainmentStatus()).isEqualTo("PROVISIONAL_COMPUTED");
+        // Ratings {3:1, 4:1} -> (3 + 4) / (2 * 4) * 100 = 87.50% -> level 3
+        assertThat(analytics.indirectPercent()).isEqualByComparingTo("87.50");
+        assertThat(analytics.indirectLevel()).isEqualByComparingTo("3");
         assertThat(analytics.questions().get(0).ratingCounts()).containsEntry(4, 1L);
+
+        // Below 50% response rate -> insufficient
+        when(surveys.countRespondents(SURVEY_ID)).thenReturn(1L);
+        var lowRate = service.getAnalytics(SURVEY_ID);
+        assertThat(lowRate.indirectAttainmentStatus()).isEqualTo("PROVISIONAL_INSUFFICIENT_RESPONSE_RATE");
+        assertThat(lowRate.indirectPercent()).isNull();
+        assertThat(lowRate.indirectLevel()).isNull();
     }
 }

@@ -94,7 +94,10 @@ public class CalculationTriggerService {
         }
 
         CalculationInput input = inputLoader.load(course.id(), institutionId);
-        CalculationPolicy enginePolicy = toEnginePolicy(policyVersion);
+        if (policyVersion.status() != PolicyStatus.APPROVED) {
+            throw new ConflictException("Calculation policy must be APPROVED before use.");
+        }
+        CalculationPolicy enginePolicy = CalculationPolicyMapper.toEnginePolicy(policyVersion);
         String inputHash = InputHashCalculator.compute(input, enginePolicy);
         UUID supersedesRunId = runs.findCurrentOrLatestUsable(course.id())
                 .map(CalculationRun::id)
@@ -136,6 +139,51 @@ public class CalculationTriggerService {
 
             results.insertStudentCoResults(studentRows);
             results.insertCourseCoAttainments(coRows);
+
+            Instant resultTs = now;
+            List<StudentCieResultRecord> cieRows = calc.cieSchemeResults().stream()
+                    .map(r -> new StudentCieResultRecord(
+                            UUID.randomUUID(),
+                            runId,
+                            policyVersion.id(),
+                            r.schemeId(),
+                            r.studentId(),
+                            course.id(),
+                            context.academicYearId(),
+                            context.semesterId(),
+                            r.courseType(),
+                            r.totalCieMarks(),
+                            r.maxCieMarks(),
+                            r.meetsMinimums(),
+                            r.componentBreakdown(),
+                            resultTs,
+                            resultTs,
+                            resultTs))
+                    .toList();
+            results.insertStudentCieResults(cieRows);
+
+            List<PoPsoResultRecord> poRows = calc.poPsoResults().stream()
+                    .map(p -> new PoPsoResultRecord(
+                            UUID.randomUUID(),
+                            runId,
+                            policyVersion.id(),
+                            course.id(),
+                            context.academicYearId(),
+                            context.semesterId(),
+                            p.targetType() == CalculationInput.PoPsoTargetType.PO ? p.targetId() : null,
+                            p.targetType() == CalculationInput.PoPsoTargetType.PSO ? p.targetId() : null,
+                            p.targetCode(),
+                            p.basis(),
+                            p.weightedSum(),
+                            p.maxWeight(),
+                            p.percentage(),
+                            p.grade(),
+                            p.calculationTrace(),
+                            resultTs,
+                            resultTs,
+                            resultTs))
+                    .toList();
+            results.insertPoPsoResults(poRows);
             runs.supersedeCurrentSucceeded(course.id(), actorId);
 
             Map<String, Object> trace = new LinkedHashMap<>(calc.runTrace());
@@ -166,41 +214,6 @@ public class CalculationTriggerService {
             runs.markFailed(runId, "CALCULATION_FAILED", ex.getMessage(), Instant.now(), actorId);
             throw ex;
         }
-    }
-
-    private CalculationPolicy toEnginePolicy(CalculationPolicyVersion v) {
-        if (v.status() != PolicyStatus.APPROVED) {
-            throw new ConflictException("Calculation policy must be APPROVED before use.");
-        }
-        return new CalculationPolicy(
-                v.id(), "v" + v.versionNo(),
-                v.formativeWeight(), v.summativeWeight(), v.directWeight(), v.indirectWeight(),
-                v.targetStudentScorePct(), v.thresholdLevel1(), v.thresholdLevel2(), v.thresholdLevel3(),
-                v.roundingDecimals(), toRoundingMode(v.roundingMode()),
-                toInclusion(v.missingMarkRule()), toInclusion(v.absentMarkRule()), toInclusion(v.withheldMarkRule()),
-                toInclusion(v.exemptMarkRule()),
-                new CalculationPolicy.SummativeSourceConfig("SEE", "SEE", new BigDecimal("100"), true),
-                CoAverageBlankRuleType.EXCLUDE_BLANK,
-                true,
-                null);
-    }
-
-    private RoundingMode toRoundingMode(PolicyRoundingMode mode) {
-        if (mode == null) return RoundingMode.UP;
-        return switch (mode) {
-            case ROUNDUP -> RoundingMode.UP;
-            case ROUND_HALF_UP -> RoundingMode.HALF_UP;
-            case ROUND_HALF_EVEN -> RoundingMode.HALF_EVEN;
-            case TRUNCATE -> RoundingMode.DOWN;
-        };
-    }
-
-    private MarkInclusionRuleType toInclusion(MarkInclusionRule rule) {
-        if (rule == null) return MarkInclusionRuleType.EXCLUDE_FROM_DENOMINATOR;
-        if (rule == MarkInclusionRule.COUNT_AS_ZERO) {
-            return MarkInclusionRuleType.COUNT_AS_ZERO;
-        }
-        return MarkInclusionRuleType.EXCLUDE_FROM_DENOMINATOR;
     }
 }
 

@@ -6,7 +6,7 @@ info:
     PROVISIONAL: the contract is not final until the OpenAPI file is approved.
   version: v1
 servers:
-- url: http://localhost:65111
+- url: http://localhost:60913
   description: Generated server url
 security:
 - bearerAuth: []
@@ -21,6 +21,8 @@ tags:
   description: "User administration, role grants and account unlock"
 - name: Assessments
   description: "Assessment templates, assessments, questions and mappings"
+- name: Attainment
+  description: "PO/PSO attainment, CIE rollups, and department summaries"
 - name: Courses
   description: Course catalogue setup
 - name: Jobs
@@ -41,6 +43,8 @@ tags:
   description: CO attainment and dashboard reads
 - name: Courses
   description: "Course catalogue, faculty assignment and outcomes"
+- name: Configuration
+  description: Course CIE assessment scheme configuration
 - name: Reporting
   description: Immutable report snapshots and asynchronous export jobs
 - name: Action Plans
@@ -273,6 +277,51 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseAttendanceResponse"
+  /api/course-assessment-schemes/{schemeId}:
+    get:
+      tags:
+      - Configuration
+      summary: Get a course assessment scheme
+      operationId: get_1
+      parameters:
+      - name: schemeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCourseAssessmentSchemeResponse"
+    put:
+      tags:
+      - Configuration
+      summary: Update an institution or course CIE assessment scheme
+      operationId: update_1
+      parameters:
+      - name: schemeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCourseAssessmentSchemeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCourseAssessmentSchemeResponse"
   /api/assessments/{assessmentId}:
     get:
       tags:
@@ -298,7 +347,7 @@ paths:
       tags:
       - Assessments
       summary: Update a mutable assessment
-      operationId: update_1
+      operationId: update_2
       parameters:
       - name: assessmentId
         in: path
@@ -562,7 +611,7 @@ paths:
       tags:
       - Action Plans
       summary: Get an action plan with its action items
-      operationId: get_1
+      operationId: get_2
       parameters:
       - name: planId
         in: path
@@ -581,7 +630,7 @@ paths:
       tags:
       - Action Plans
       summary: Update a draft or returned action plan
-      operationId: update_2
+      operationId: update_3
       parameters:
       - name: planId
         in: path
@@ -1088,7 +1137,8 @@ paths:
     post:
       tags:
       - Reporting
-      summary: Start a report export job (XLSX or CSV)
+      summary: "Start a report export job (XLSX, CSV, or PDF) for an HOD-approved\
+        \ snapshot"
       operationId: startExport
       parameters:
       - name: Idempotency-Key
@@ -2139,6 +2189,49 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseActionPlanResponse"
+  /api/course-assessment-schemes:
+    get:
+      tags:
+      - Configuration
+      summary: List visible course assessment schemes
+      operationId: list_13
+      parameters:
+      - name: courseId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: courseType
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseListCourseAssessmentSchemeResponse"
+    post:
+      tags:
+      - Configuration
+      summary: Create an institution or course CIE assessment scheme
+      operationId: create_13
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCourseAssessmentSchemeRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCourseAssessmentSchemeResponse"
   /api/co-po-mappings:
     get:
       tags:
@@ -2195,7 +2288,7 @@ paths:
       tags:
       - Configuration
       summary: List calculation policy versions
-      operationId: list_13
+      operationId: list_14
       parameters:
       - name: status
         in: query
@@ -2615,7 +2708,7 @@ paths:
       tags:
       - Assessments
       summary: List visible assessment templates
-      operationId: list_14
+      operationId: list_15
       parameters:
       - name: courseId
         in: query
@@ -2658,7 +2751,7 @@ paths:
       tags:
       - Assessments
       summary: Create a versioned assessment template
-      operationId: create_13
+      operationId: create_14
       requestBody:
         content:
           application/json:
@@ -2769,7 +2862,7 @@ paths:
       tags:
       - Academic setup
       summary: List academic years
-      operationId: list_15
+      operationId: list_16
       parameters:
       - name: page
         in: query
@@ -2801,7 +2894,7 @@ paths:
       tags:
       - Academic setup
       summary: Create an academic year
-      operationId: create_14
+      operationId: create_15
       requestBody:
         content:
           application/json:
@@ -2820,7 +2913,7 @@ paths:
       tags:
       - Users
       summary: Get user details and active role grants
-      operationId: get_2
+      operationId: get_3
       parameters:
       - name: userId
         in: path
@@ -2839,7 +2932,7 @@ paths:
       tags:
       - Users
       summary: Update user profile fields or status
-      operationId: update_3
+      operationId: update_4
       parameters:
       - name: userId
         in: path
@@ -2865,7 +2958,7 @@ paths:
       tags:
       - Students
       summary: Get student master details
-      operationId: get_3
+      operationId: get_4
       parameters:
       - name: studentId
         in: path
@@ -2884,7 +2977,7 @@ paths:
       tags:
       - Students
       summary: Update mutable student master attributes
-      operationId: update_4
+      operationId: update_5
       parameters:
       - name: studentId
         in: path
@@ -2910,7 +3003,7 @@ paths:
       tags:
       - Outcomes
       summary: Update a programme specific outcome title or statement
-      operationId: update_5
+      operationId: update_6
       parameters:
       - name: psoId
         in: path
@@ -2936,7 +3029,7 @@ paths:
       tags:
       - Outcomes
       summary: Update a programme outcome title or statement
-      operationId: update_6
+      operationId: update_7
       parameters:
       - name: poId
         in: path
@@ -2993,7 +3086,7 @@ paths:
       tags:
       - Academic setup
       summary: Get institution details
-      operationId: get_4
+      operationId: get_5
       parameters:
       - name: institutionId
         in: path
@@ -3012,7 +3105,7 @@ paths:
       tags:
       - Academic setup
       summary: Update institution profile settings
-      operationId: update_7
+      operationId: update_8
       parameters:
       - name: institutionId
         in: path
@@ -3038,7 +3131,7 @@ paths:
       tags:
       - Courses
       summary: Get course details
-      operationId: get_5
+      operationId: get_6
       parameters:
       - name: courseId
         in: path
@@ -3057,7 +3150,7 @@ paths:
       tags:
       - Courses
       summary: Update mutable course attributes
-      operationId: update_8
+      operationId: update_9
       parameters:
       - name: courseId
         in: path
@@ -3115,7 +3208,7 @@ paths:
       tags:
       - Configuration
       summary: Get a calculation policy version
-      operationId: get_6
+      operationId: get_7
       parameters:
       - name: policyId
         in: path
@@ -3209,6 +3302,33 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseListSurveyResponse"
+  /api/students/{studentId}/courses/{courseId}/report:
+    get:
+      tags:
+      - Reporting
+      summary: "[PROVISIONAL OQ-11] Individual student course report (disabled by\
+        \ default)"
+      operationId: getStudentSelfReport
+      parameters:
+      - name: studentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseStudentCourseReportView"
   /api/report-snapshots/{snapshotId}:
     get:
       tags:
@@ -3275,7 +3395,7 @@ paths:
       tags:
       - Notifications
       summary: List authenticated user's notifications
-      operationId: list_16
+      operationId: list_17
       parameters:
       - name: unreadOnly
         in: query
@@ -3327,7 +3447,7 @@ paths:
       tags:
       - Jobs
       summary: List import and processing jobs in the caller's institution
-      operationId: list_17
+      operationId: list_18
       parameters:
       - name: importType
         in: query
@@ -3394,7 +3514,7 @@ paths:
       tags:
       - Jobs
       summary: Get job status and summary
-      operationId: get_7
+      operationId: get_8
       parameters:
       - name: jobId
         in: path
@@ -3409,6 +3529,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseJobResponse"
+  /api/departments/{departmentId}/attainment-summary:
+    get:
+      tags:
+      - Attainment
+      summary: Get department-wide attainment summary across courses
+      operationId: getDepartmentAttainmentSummary
+      parameters:
+      - name: departmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseDepartmentAttainmentView"
   /api/departments/{departmentId}/action-plans:
     get:
       tags:
@@ -3465,6 +3605,32 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PageResponseActionPlanResponse"
+  /api/courses/{courseId}/po-attainment:
+    get:
+      tags:
+      - Attainment
+      summary: Get course PO and PSO attainment (direct and indirect separated)
+      operationId: getCoursePoAttainment
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: runId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCoursePoAttainmentView"
   /api/courses/{courseId}/dashboard:
     get:
       tags:
@@ -3549,12 +3715,38 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseListStudentCoResultResponse"
+  /api/courses/{courseId}/cie-summary:
+    get:
+      tags:
+      - Attainment
+      summary: Get per-student CIE scheme summary and minimum eligibility
+      operationId: getCourseCieSummary
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: runId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseCourseCieSummaryView"
   /api/courses/{courseId}/calculations/{runId}:
     get:
       tags:
       - Calculations
       summary: Get a calculation run by id
-      operationId: get_8
+      operationId: get_9
       parameters:
       - name: courseId
         in: path
@@ -3580,7 +3772,7 @@ paths:
       tags:
       - Audit
       summary: Query audit trail entries within authorized scope
-      operationId: list_18
+      operationId: list_19
       parameters:
       - name: departmentId
         in: query
@@ -4278,6 +4470,75 @@ components:
             $ref: "#/components/schemas/AttendanceItem"
         calculationStale:
           type: boolean
+    UpdateCourseAssessmentSchemeRequest:
+      type: object
+      properties:
+        courseType:
+          type: string
+          minLength: 1
+        schemeName:
+          type: string
+          minLength: 1
+        maxTotalMarks:
+          type: number
+          minimum: 0.01
+        minTotalMarks:
+          type: number
+          minimum: 0.00
+        components:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              type: object
+          minItems: 1
+        active:
+          type: boolean
+      required:
+      - maxTotalMarks
+    ApiResponseCourseAssessmentSchemeResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CourseAssessmentSchemeResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    CourseAssessmentSchemeResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        institutionId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        courseType:
+          type: string
+        schemeName:
+          type: string
+        maxTotalMarks:
+          type: number
+        minTotalMarks:
+          type: number
+        components:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              type: object
+        active:
+          type: boolean
+        systemDefault:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
     JsonNode:
       type: object
     UpdateAssessmentRequest:
@@ -5348,6 +5609,7 @@ components:
           enum:
           - XLSX
           - CSV
+          - PDF
         reportSnapshotId:
           type: string
           format: uuid
@@ -5396,6 +5658,7 @@ components:
           enum:
           - XLSX
           - CSV
+          - PDF
         status:
           type: string
           enum:
@@ -6286,6 +6549,35 @@ components:
             type: object
       required:
       - academicYearId
+    CreateCourseAssessmentSchemeRequest:
+      type: object
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        courseType:
+          type: string
+          minLength: 1
+        schemeName:
+          type: string
+          minLength: 1
+        maxTotalMarks:
+          type: number
+          minimum: 0.01
+        minTotalMarks:
+          type: number
+          minimum: 0.00
+        components:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              type: object
+          minItems: 1
+        active:
+          type: boolean
+      required:
+      - maxTotalMarks
     CreateCalculationPolicyRequest:
       type: object
       properties:
@@ -7304,6 +7596,62 @@ components:
           $ref: "#/components/schemas/PageMeta"
         meta:
           $ref: "#/components/schemas/Meta"
+    ApiResponseStudentCourseReportView:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/StudentCourseReportView"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    StudentCoItem:
+      type: object
+      properties:
+        courseOutcomeId:
+          type: string
+          format: uuid
+        coCode:
+          type: string
+        earnedMarks:
+          type: number
+        maxMarks:
+          type: number
+        percentage:
+          type: number
+    StudentCourseReportView:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        usn:
+          type: string
+        fullName:
+          type: string
+        courseId:
+          type: string
+          format: uuid
+        courseCode:
+          type: string
+        courseTitle:
+          type: string
+        calculationRunId:
+          type: string
+          format: uuid
+        calculatedAt:
+          type: string
+          format: date-time
+        provisional:
+          type: boolean
+        totalCieMarks:
+          type: number
+        maxCieMarks:
+          type: number
+        meetsMinimums:
+          type: boolean
+        coResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/StudentCoItem"
     PageResponseSemesterResponse:
       type: object
       properties:
@@ -7405,6 +7753,78 @@ components:
           $ref: "#/components/schemas/PageMeta"
         meta:
           $ref: "#/components/schemas/Meta"
+    ApiResponseDepartmentAttainmentView:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/DepartmentAttainmentView"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    DepartmentAttainmentView:
+      type: object
+      properties:
+        departmentId:
+          type: string
+          format: uuid
+        departmentCode:
+          type: string
+        departmentName:
+          type: string
+        provisional:
+          type: boolean
+        totalCourses:
+          type: integer
+          format: int32
+        calculatedCourses:
+          type: integer
+          format: int32
+        departmentAverageDirect:
+          type: number
+        departmentAverageIndirect:
+          type: number
+        courses:
+          type: array
+          items:
+            $ref: "#/components/schemas/DepartmentCourseSummary"
+    DepartmentCourseSummary:
+      type: object
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        courseCode:
+          type: string
+        courseTitle:
+          type: string
+        courseType:
+          type: string
+        calculationRunId:
+          type: string
+          format: uuid
+        runStatus:
+          type: string
+          enum:
+          - QUEUED
+          - RUNNING
+          - SUCCEEDED
+          - FAILED
+          - STALE
+          - SUPERSEDED
+        stale:
+          type: boolean
+        calculatedAt:
+          type: string
+          format: date-time
+        coCount:
+          type: integer
+          format: int32
+        averageDirectAttainment:
+          type: number
+        averageIndirectAttainment:
+          type: number
+        poDirectCount:
+          type: integer
+          format: int32
     PageResponseActionPlanResponse:
       type: object
       properties:
@@ -7449,6 +7869,90 @@ components:
           $ref: "#/components/schemas/PageMeta"
         meta:
           $ref: "#/components/schemas/Meta"
+    ApiResponseCoursePoAttainmentView:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CoursePoAttainmentView"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    CoursePoAttainmentView:
+      type: object
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        courseCode:
+          type: string
+        courseTitle:
+          type: string
+        calculationRunId:
+          type: string
+          format: uuid
+        policyVersionId:
+          type: string
+          format: uuid
+        policyVersionName:
+          type: string
+        runStatus:
+          type: string
+          enum:
+          - QUEUED
+          - RUNNING
+          - SUCCEEDED
+          - FAILED
+          - STALE
+          - SUPERSEDED
+        stale:
+          type: boolean
+        calculatedAt:
+          type: string
+          format: date-time
+        provisional:
+          type: boolean
+        directPoResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/PoPsoItem"
+        directPsoResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/PoPsoItem"
+        indirectPoResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/PoPsoItem"
+        indirectPsoResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/PoPsoItem"
+    PoPsoItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        targetType:
+          type: string
+        targetId:
+          type: string
+          format: uuid
+        targetCode:
+          type: string
+        basis:
+          type: string
+        weightedSum:
+          type: number
+        maxWeight:
+          type: number
+        percentage:
+          type: number
+        grade:
+          type: number
+        calculationTrace:
+          type: object
+          additionalProperties:
+            type: object
     PageResponseCourseFacultyResponse:
       type: object
       properties:
@@ -7629,6 +8133,71 @@ components:
         updatedAt:
           type: string
           format: date-time
+    ApiResponseCourseCieSummaryView:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CourseCieSummaryView"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    CourseCieSummaryView:
+      type: object
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        courseCode:
+          type: string
+        courseTitle:
+          type: string
+        courseType:
+          type: string
+        calculationRunId:
+          type: string
+          format: uuid
+        policyVersionId:
+          type: string
+          format: uuid
+        stale:
+          type: boolean
+        calculatedAt:
+          type: string
+          format: date-time
+        provisional:
+          type: boolean
+        totalStudents:
+          type: integer
+          format: int32
+        eligibleCount:
+          type: integer
+          format: int32
+        ineligibleCount:
+          type: integer
+          format: int32
+        students:
+          type: array
+          items:
+            $ref: "#/components/schemas/StudentCieItem"
+    StudentCieItem:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        usn:
+          type: string
+        fullName:
+          type: string
+        totalCieMarks:
+          type: number
+        maxCieMarks:
+          type: number
+        meetsMinimums:
+          type: boolean
+        componentBreakdown:
+          type: object
+          additionalProperties:
+            type: object
     PageResponseCalculationRunResponse:
       type: object
       properties:
@@ -7649,6 +8218,15 @@ components:
             $ref: "#/components/schemas/AssessmentResponse"
         page:
           $ref: "#/components/schemas/PageMeta"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    ApiResponseListCourseAssessmentSchemeResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourseAssessmentSchemeResponse"
         meta:
           $ref: "#/components/schemas/Meta"
     PageResponseCalculationPolicyResponse:

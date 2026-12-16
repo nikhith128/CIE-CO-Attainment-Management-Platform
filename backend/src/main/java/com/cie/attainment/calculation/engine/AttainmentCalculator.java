@@ -292,6 +292,18 @@ public final class AttainmentCalculator {
             warnings.add("Closed survey has zero respondents; indirect CO attainment omitted.");
             return Map.of();
         }
+        BigDecimal minRate = policy.surveyPolicyConfig().minResponseRatePct();
+        if (minRate != null && minRate.compareTo(ZERO) > 0 && !input.students().isEmpty()) {
+            BigDecimal actualRate = BigDecimal.valueOf(survey.respondentCount())
+                    .multiply(HUNDRED)
+                    .divide(BigDecimal.valueOf(input.students().size()),
+                            policy.scale(), policy.roundingMode());
+            if (actualRate.compareTo(minRate) < 0) {
+                warnings.add("Survey response rate " + actualRate + "% is below minimum "
+                        + minRate + "%; indirect CO attainment omitted.");
+                return Map.of();
+            }
+        }
 
         Map<UUID, List<SurveyQuestionContribution>> byCo = new HashMap<>();
         for (SurveyQuestionInput q : survey.questions()) {

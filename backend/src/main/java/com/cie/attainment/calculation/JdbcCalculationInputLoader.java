@@ -7,14 +7,31 @@ import com.cie.attainment.calculation.engine.CalculationInput.AttendanceInput;
 import com.cie.attainment.calculation.engine.CalculationInput.ChoiceGroupInput;
 import com.cie.attainment.calculation.engine.CalculationInput.CourseOutcomeInput;
 import com.cie.attainment.calculation.engine.CalculationInput.MarkStatusType;
+import com.cie.attainment.calculation.engine.CalculationInput.PoPsoMappingInput;
+import com.cie.attainment.calculation.engine.CalculationInput.PoPsoTargetType;
 import com.cie.attainment.calculation.engine.CalculationInput.QuestionCoMappingInput;
 import com.cie.attainment.calculation.engine.CalculationInput.QuestionInput;
 import com.cie.attainment.calculation.engine.CalculationInput.SelectionRuleType;
 import com.cie.attainment.calculation.engine.CalculationInput.StudentInput;
 import com.cie.attainment.calculation.engine.CalculationInput.StudentMarkInput;
+import com.cie.attainment.calculation.engine.CalculationInput.SurveyCoLink;
+import com.cie.attainment.calculation.engine.CalculationInput.SurveyInput;
+import com.cie.attainment.calculation.engine.CalculationInput.SurveyQuestionInput;
+import com.cie.attainment.calculation.engine.CieSchemeInput;
+import com.cie.attainment.configuration.CourseAssessmentSchemeRepository;
+import com.cie.attainment.course.CoPoMapping;
+import com.cie.attainment.course.CoPoMappingRepository;
 import com.cie.attainment.course.CourseOutcomeRepository;
+import com.cie.attainment.survey.SurveyQuestion;
+import com.cie.attainment.survey.SurveyQuestionType;
+import com.cie.attainment.survey.SurveyRepository;
+import com.cie.attainment.survey.SurveyStatus;
+import com.cie.attainment.survey.SurveyTemplate;
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -27,10 +44,21 @@ public class JdbcCalculationInputLoader implements CalculationInputLoader {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final CourseOutcomeRepository courseOutcomes;
+    private final CourseAssessmentSchemeRepository schemes;
+    private final CoPoMappingRepository coPoMappings;
+    private final SurveyRepository surveys;
 
-    public JdbcCalculationInputLoader(NamedParameterJdbcTemplate jdbc, CourseOutcomeRepository courseOutcomes) {
+    public JdbcCalculationInputLoader(
+            NamedParameterJdbcTemplate jdbc,
+            CourseOutcomeRepository courseOutcomes,
+            CourseAssessmentSchemeRepository schemes,
+            CoPoMappingRepository coPoMappings,
+            SurveyRepository surveys) {
         this.jdbc = jdbc;
         this.courseOutcomes = courseOutcomes;
+        this.schemes = schemes;
+        this.coPoMappings = coPoMappings;
+        this.surveys = surveys;
     }
 
     @Override
@@ -46,8 +74,12 @@ public class JdbcCalculationInputLoader implements CalculationInputLoader {
         List<AssessmentInput> assessments = loadAssessments(courseId, academicYearId, semesterId);
         List<StudentMarkInput> marks = loadMarks(courseId);
         List<AttendanceInput> attendance = loadAttendance(courseId, academicYearId, semesterId);
+        SurveyInput survey = loadSurvey(institutionId, courseId);
+        CieSchemeInput cieScheme = loadCieScheme(institutionId, courseId);
+        List<PoPsoMappingInput> poPsoMappings = loadPoPsoMappings(institutionId, courseId);
 
-        return new CalculationInput(courseId, cos, students, assessments, marks, attendance, null);
+        return new CalculationInput(
+                courseId, cos, students, assessments, marks, attendance, survey, cieScheme, poPsoMappings);
     }
 
     private java.util.Optional<CourseContext> loadContext(UUID courseId) {
@@ -89,7 +121,7 @@ public class JdbcCalculationInputLoader implements CalculationInputLoader {
 
     private List<AssessmentInput> loadAssessments(UUID courseId, UUID academicYearId, UUID semesterId) {
         StringBuilder sql = new StringBuilder("""
-                SELECT id, assessment_name, assessment_type, assessment_category, max_marks
+                SELECT id, assessment_name, assessment_type, component_label, assessment_category, max_marks
                 FROM assessments
                 WHERE course_id = :courseId
                   AND status IN ('PUBLISHED', 'LOCKED')
@@ -109,6 +141,7 @@ public class JdbcCalculationInputLoader implements CalculationInputLoader {
                 rs.getObject("id", UUID.class),
                 rs.getString("assessment_name"),
                 rs.getString("assessment_type"),
+                rs.getString("component_label"),
                 rs.getString("assessment_category"),
                 rs.getBigDecimal("max_marks")));
 
@@ -117,8 +150,8 @@ public class JdbcCalculationInputLoader implements CalculationInputLoader {
             List<ChoiceGroupInput> groups = loadChoiceGroups(a.id());
             List<QuestionInput> questions = loadQuestions(a.id());
             result.add(new AssessmentInput(
-                    a.id(), a.name(), a.assessmentType(), mapCategory(a.assessmentCategory()), a.maxMarks(),
-                    groups, questions));
+                    a.id(), a.name(), a.assessmentType(), a.componentLabel(),
+                    mapCategory(a.assessmentCategory()), a.maxMarks(), groups, questions));
         }
         return result;
     }
@@ -256,8 +289,75 @@ public class JdbcCalculationInputLoader implements CalculationInputLoader {
         };
     }
 
-    private record AssessmentRow(UUID id, String name, String assessmentType, String assessmentCategory,
-                                 java.math.BigDecimal maxMarks) { }
+    private record AssessmentRow(UUID id, String name, String assessmentType, String componentLabel,
+                                 String assessmentCategory, java.math.BigDecimal maxMarks) { }
     private record QuestionRow(UUID id, String label, int questionNumber, java.math.BigDecimal maxMarks,
                                UUID choiceGroupId, String optionKey, boolean exempt) { }
+
+    private CieSchemeInput loadCieScheme(UUID institutionId, UUID courseId) {
+        List<String> types = jdbc.queryForList(
+                "SELECT course_type FROM courses WHERE id = :courseId AND deleted_at IS NULL",
+                new MapSqlParameterSource("courseId", courseId),
+                String.class);
+        if (types.isEmpty() || types.get(0) == null || types.get(0).isBlank()) {
+            return null;
+        }
+        return schemes.resolveForCourse(institutionId, courseId, types.get(0))
+                .map(CalculationPolicyMapper::toEngineScheme)
+                .orElse(null);
+    }
+
+    private List<PoPsoMappingInput> loadPoPsoMappings(UUID institutionId, UUID courseId) {
+        List<CoPoMapping> active = coPoMappings.findActiveByCourse(institutionId, courseId);
+        List<PoPsoMappingInput> result = new ArrayList<>();
+        for (CoPoMapping m : active) {
+            if (m.programOutcomeId() != null) {
+                result.add(new PoPsoMappingInput(
+                        m.id(), m.courseOutcomeId(), PoPsoTargetType.PO,
+                        m.programOutcomeId(), m.poCode(), m.strength()));
+            } else if (m.programSpecificOutcomeId() != null) {
+                result.add(new PoPsoMappingInput(
+                        m.id(), m.courseOutcomeId(), PoPsoTargetType.PSO,
+                        m.programSpecificOutcomeId(), m.psoCode(), m.strength()));
+            }
+        }
+        return result;
+    }
+
+    private SurveyInput loadSurvey(UUID institutionId, UUID courseId) {
+        List<SurveyTemplate> courseSurveys = surveys.findCourseSurveys(institutionId, courseId);
+        SurveyTemplate closed = courseSurveys.stream()
+                .filter(t -> t.status() == SurveyStatus.CLOSED)
+                .max(Comparator.comparing(SurveyTemplate::updatedAt))
+                .orElse(null);
+        if (closed == null) {
+            return null;
+        }
+        long respondentCount = surveys.countRespondents(closed.id());
+        Map<UUID, Map<Integer, Long>> distribution = surveys.countRatingDistribution(closed.id());
+        List<SurveyQuestion> questions = surveys.findQuestions(closed.id());
+
+        List<SurveyQuestionInput> qInputs = new ArrayList<>();
+        for (SurveyQuestion q : questions) {
+            if (q.questionType() != SurveyQuestionType.RATING) {
+                continue;
+            }
+            Map<Integer, Long> rawCounts = distribution.getOrDefault(q.id(), Map.of());
+            Map<Integer, Integer> intCounts = new LinkedHashMap<>();
+            rawCounts.forEach((k, v) -> intCounts.put(k, v == null ? 0 : Math.toIntExact(v)));
+
+            List<SurveyCoLink> coLinks = q.courseOutcomeId() == null
+                    ? List.of()
+                    : List.of(new SurveyCoLink(q.courseOutcomeId(), BigDecimal.ONE));
+            qInputs.add(new SurveyQuestionInput(
+                    q.id(),
+                    q.sequenceNo(),
+                    "Q" + q.sequenceNo(),
+                    q.countedRatingValues(),
+                    q.includeInAttainment(),
+                    coLinks,
+                    intCounts));
+        }
+        return new SurveyInput(closed.id(), true, Math.toIntExact(respondentCount), qInputs);
+    }
 }

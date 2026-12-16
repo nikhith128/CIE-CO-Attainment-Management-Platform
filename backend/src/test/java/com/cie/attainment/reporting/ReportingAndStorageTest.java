@@ -87,8 +87,8 @@ class ReportingAndStorageTest {
         ReportSnapshotService service = new ReportSnapshotService(
                 snapshots, courses, runs, results, policies, auth, audit, Clock.fixed(NOW, ZoneOffset.UTC));
 
-        // PO_PSO_ATTAINMENT is blocked until OQ-07 / OQ-20 are approved
-        assertThatThrownBy(() -> service.freezeCourseSnapshot(COURSE_ID, ReportType.PO_PSO_ATTAINMENT, null))
+        // ReportType.OTHER remains blocked; PO_PSO_ATTAINMENT is now enabled under [PROVISIONAL] rules
+        assertThatThrownBy(() -> service.freezeCourseSnapshot(COURSE_ID, ReportType.OTHER, null))
                 .isInstanceOf(ConflictException.class);
 
         // Stale or missing run fails closed
@@ -132,5 +132,12 @@ class ReportingAndStorageTest {
 
         byte[] xlsx = exporter.render(snap, ExportFormat.XLSX);
         assertThat(xlsx.length).isGreaterThan(100);
+
+        byte[] pdf = exporter.render(snap, ExportFormat.PDF);
+        assertThat(new String(pdf, 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+        assertThat(pdf.length).isGreaterThan(500);
+
+        ReportSnapshot poSnap = service.freezeCourseSnapshot(COURSE_ID, ReportType.PO_PSO_ATTAINMENT, null);
+        assertThat(poSnap.reportType()).isEqualTo(ReportType.PO_PSO_ATTAINMENT);
     }
 }
